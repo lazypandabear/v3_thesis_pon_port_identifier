@@ -1,0 +1,8 @@
+path: yolo_pose_dataset_blur_filtered
+train: images/train
+val: images/val
+
+nc: 1
+names: ["nap_side_face"]
+
+kpt_shape: [4, 3]

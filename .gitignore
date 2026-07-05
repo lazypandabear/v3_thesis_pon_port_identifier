@@ -1,0 +1,43 @@
+# Images / binary training artifacts
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.pt
+*.onnx
+*.npz
+*.db
+*.zip
+
+# Secrets / environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+thesis_py313/
+training/thesis_py311/
+
+# Generated datasets / ML runs / outputs
+runs/
+dataset/crops/
+dataset/pose_json/
+dataset/overlays/
+dataset/backups/
+status_dataset/
+outputs/
+app/dataset/crops/
+app/dataset/pose_json/
+app/dataset/overlays/
+
+# Logs / temporary files
+*.log
+*.tmp
+.DS_Store
+*:Zone.Identifier

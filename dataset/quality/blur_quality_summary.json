@@ -1,0 +1,34 @@
+{
+  "source": "training/yolo_pose_dataset",
+  "filtered_dataset": "training/yolo_pose_dataset_blur_filtered",
+  "audit_csv": "dataset/quality/blur_quality_audit.csv",
+  "abs_threshold": 100.0,
+  "percentile_threshold": 10.0,
+  "computed_percentile_threshold": 38.2,
+  "selected_threshold": 100.0,
+  "score_min": 13.895262,
+  "score_median": 110.064417,
+  "score_max": 502.388688,
+  "splits": {
+    "train": {
+      "total": 226,
+      "kept": 123,
+      "rejected": 103,
+      "rejected_by_reason": {
+        "blurry_laplacian_below_threshold": 103
+      },
+      "accepted_manifest": "dataset/quality/accepted_images_train.txt",
+      "rejected_manifest": "dataset/quality/rejected_images_train.txt"
+    },
+    "val": {
+      "total": 56,
+      "kept": 30,
+      "rejected": 26,
+      "rejected_by_reason": {
+        "blurry_laplacian_below_threshold": 26
+      },
+      "accepted_manifest": "dataset/quality/accepted_images_val.txt",
+      "rejected_manifest": "dataset/quality/rejected_images_val.txt"
+    }
+  }
+}

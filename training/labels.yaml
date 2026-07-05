@@ -1,0 +1,57 @@
+labels:
+  - name: side_plane
+    shape: polygon
+    attributes:
+      - name: occluded
+        input_type: checkbox
+        default_value: false
+      - name: truncated
+        input_type: checkbox
+        default_value: false
+
+  - name: FIC
+    shape: polygon
+    attributes:
+      - name: depth_stack
+        input_type: select
+        values: ["front", "back", "unknown"]   # position relative to stacks
+      - name: occluded
+        input_type: checkbox
+        default_value: false
+      - name: truncated
+        input_type: checkbox
+        default_value: false
+
+  - name: Port
+    shape: rectangle
+    attributes:
+      - name: splitter
+        input_type: select
+        values: ["1", "2", "3"]                # NP1, NP2, NP3
+      - name: port_in_split
+        input_type: select
+        values: ["1","2","3","4","5","6","7","8"]  # P1..P8
+      - name: port_label
+        input_type: text                       # e.g. NP1_P1 (optional)
+      - name: row
+        input_type: number                     # 1..12
+        default_value: 1
+      - name: column
+        input_type: select                     # stack position
+        values: ["right", "left"]              # right = Stack 1, left = Stack 2
+      - name: status
+        input_type: select                     # final semantic state of the port
+        values: ["occupied", "vacant_dust", "vacant_open", "unknown"]
+      - name: occluded
+        input_type: checkbox
+        default_value: false
+      - name: truncated
+        input_type: checkbox
+        default_value: false
+
+  - name: pose_anchor
+    shape: points
+    attributes:
+      - name: corner
+        input_type: select
+        values: ["TR", "BR", "BL", "TL"]       # side face reference corners

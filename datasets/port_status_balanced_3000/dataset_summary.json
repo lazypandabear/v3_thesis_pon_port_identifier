@@ -1,0 +1,33 @@
+{
+  "classes": {
+    "occupied": {
+      "unique_source_images": 1189,
+      "train_originals_used": 951,
+      "train_augmented_created": 2049,
+      "train_total": 3000,
+      "val_original_holdout": 238
+    },
+    "vacant_with_dustcap": {
+      "unique_source_images": 1596,
+      "train_originals_used": 1277,
+      "train_augmented_created": 1723,
+      "train_total": 3000,
+      "val_original_holdout": 319
+    },
+    "vacant_without_dustcap": {
+      "unique_source_images": 366,
+      "train_originals_used": 293,
+      "train_augmented_created": 2707,
+      "train_total": 3000,
+      "val_original_holdout": 73
+    }
+  },
+  "target_train_per_class": 3000,
+  "image_size": 224,
+  "seed": 20260619,
+  "sources": [
+    "/home/lazypandabear/vscode/thesis_pon_port_identifier/status_dataset",
+    "/home/lazypandabear/vscode/v2_thesis_pon_port_identifier/status_dataset",
+    "/home/lazypandabear/vscode/v2_thesis_pon_port_identifier/status_dataset_regenerated_20260616_061447"
+  ]
+}
