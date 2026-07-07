@@ -1,0 +1,397 @@
+<title>Port-Status Classifier v2 — Validation V3 Performance Report</title>
+<style>
+  :root {
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --hair:#e1e0d9; --accent:#2a78d6; --accent-2:#e34948;
+    --warn-bg:#fdf3e2; --warn-ink:#7a4a04; --warn-edge:#f0cd8e;
+    --good-bg:#e9f5e9; --good-ink:#0d4f0d; --good-edge:#bfe3bf;
+    --occ:#e34948; --dust:#4a3aa7; --nodust:#1baf7a;
+    --nodata-bg:#eceae4; --nodata-stripe:#dedad0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page:#0d0d0d; --surface:#17181a; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#8f8d86;
+      --hair:#2c2c2a; --accent:#6ea8f0; --accent-2:#e66767;
+      --warn-bg:#2a220f; --warn-ink:#f0cd8e; --warn-edge:#4a3a1a;
+      --good-bg:#122712; --good-ink:#a5d6a5; --good-edge:#234a23;
+      --occ:#e66767; --dust:#9085e9; --nodust:#199e70;
+      --nodata-bg:#232421; --nodata-stripe:#2b2c28;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page:#0d0d0d; --surface:#17181a; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#8f8d86;
+    --hair:#2c2c2a; --accent:#6ea8f0; --accent-2:#e66767;
+    --warn-bg:#2a220f; --warn-ink:#f0cd8e; --warn-edge:#4a3a1a;
+    --good-bg:#122712; --good-ink:#a5d6a5; --good-edge:#234a23;
+    --occ:#e66767; --dust:#9085e9; --nodust:#199e70;
+    --nodata-bg:#232421; --nodata-stripe:#2b2c28;
+  }
+  :root[data-theme="light"] {
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --hair:#e1e0d9; --accent:#2a78d6; --accent-2:#e34948;
+    --warn-bg:#fdf3e2; --warn-ink:#7a4a04; --warn-edge:#f0cd8e;
+    --good-bg:#e9f5e9; --good-ink:#0d4f0d; --good-edge:#bfe3bf;
+    --occ:#e34948; --dust:#4a3aa7; --nodust:#1baf7a;
+    --nodata-bg:#eceae4; --nodata-stripe:#dedad0;
+  }
+  * { box-sizing:border-box; }
+  body {
+    background:var(--page); color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55; margin:0; padding:56px 24px 96px;
+  }
+  .page { max-width:840px; margin:0 auto; }
+  h1,h2 { font-family:Iowan Old Style,Palatino Linotype,Palatino,Georgia,serif; font-weight:600; text-wrap:balance; }
+  h1 { font-size:2rem; margin:0 0 6px; letter-spacing:-0.01em; }
+  .subtitle { color:var(--ink-2); font-size:1.02rem; margin:0 0 6px; max-width:66ch; }
+  .meta { color:var(--muted); font-size:0.82rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:0 0 40px; }
+  h2 { font-size:1.15rem; margin:56px 0 6px; padding-left:14px; border-left:3px solid var(--accent); }
+  .section-note { color:var(--ink-2); font-size:0.92rem; margin:0 0 20px; padding-left:17px; max-width:72ch; }
+  p { margin:0 0 14px; max-width:70ch; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85em; background:var(--surface); border:1px solid var(--hair); border-radius:4px; padding:1px 5px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 8px; }
+  @media (max-width:640px){ .stats { grid-template-columns:repeat(2,1fr); } }
+  .stat { background:var(--surface); border:1px solid var(--hair); border-radius:6px; padding:14px 16px; }
+  .stat .value { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:1.5rem; font-weight:600; display:block; }
+  .stat .label { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+  .stat .sub { font-size:0.76rem; color:var(--ink-2); display:block; margin-top:2px; }
+
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:0.9rem; margin:6px 0 10px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--hair); }
+  th { color:var(--muted); font-weight:500; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; }
+  td.num,th.num { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; text-align:right; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:middle; }
+
+  /* confusion matrix */
+  .matrix-wrap { overflow-x:auto; margin:24px 0 6px; }
+  .matrix { display:grid; grid-template-columns:158px repeat(3,128px) 84px; grid-template-rows:44px repeat(3,90px); gap:3px; width:max-content; min-width:100%; }
+  .cell { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:4px; font-size:0.8rem; text-align:center; padding:4px; position:relative; }
+  .corner { background:transparent; }
+  .col-head,.row-head { background:transparent; color:var(--ink-2); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.03em; line-height:1.25; }
+  .col-head { align-items:flex-end; padding-bottom:8px; }
+  .row-head { align-items:flex-end; text-align:right; padding-right:10px; justify-content:center; }
+  .row-head .n { display:block; font-size:0.66rem; color:var(--muted); text-transform:none; letter-spacing:0; margin-top:2px; }
+  .data-cell { cursor:default; outline:2px solid transparent; outline-offset:-2px; transition:outline-color 120ms ease; }
+  .data-cell:hover,.data-cell:focus-visible { outline-color:var(--accent); }
+  .data-cell .count { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:1.24rem; font-weight:600; }
+  .data-cell .pct { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.72rem; opacity:0.85; margin-top:1px; }
+  .diag { font-weight:700; }
+  .row-total { background:var(--surface); border:1px solid var(--hair); color:var(--ink-2); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.88rem; }
+  .row-total .n-label { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); margin-top:2px; font-family:-apple-system,sans-serif; }
+  .axis-row { display:flex; align-items:center; gap:8px; margin:2px 0 0 158px; }
+  .matrix.binary { grid-template-columns:158px repeat(2,150px) 84px; grid-template-rows:44px repeat(2,90px); }
+  .axis-label { font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+  .tooltip {
+    position:absolute; bottom:calc(100% + 8px); left:50%;
+    transform:translateX(-50%) translateY(4px);
+    background:var(--ink); color:var(--page);
+    font-family:-apple-system,sans-serif; font-size:0.76rem; line-height:1.4;
+    padding:8px 10px; border-radius:6px; white-space:nowrap; pointer-events:none;
+    opacity:0; transition:opacity 120ms ease, transform 120ms ease; z-index:5;
+  }
+  .tooltip strong { font-variant-numeric:tabular-nums; }
+  .data-cell:hover .tooltip,.data-cell:focus-visible .tooltip { opacity:1; transform:translateX(-50%) translateY(0); }
+  .legend { display:flex; align-items:center; gap:10px; margin:22px 0 4px; font-size:0.78rem; color:var(--ink-2); flex-wrap:wrap; }
+  .ramp { width:160px; height:10px; border-radius:5px; background:linear-gradient(to right,#cde2fb,#86b6ef,#3987e5,#0d366b); }
+  .legend-note { color:var(--muted); font-size:0.78rem; margin:0 0 8px; max-width:72ch; }
+
+  /* meters */
+  .meter-block { margin:16px 0 4px; }
+  .meter-title { font-size:0.86rem; font-weight:600; margin:14px 0 6px; }
+  .meter-row { display:grid; grid-template-columns:96px 1fr 118px; align-items:center; gap:12px; margin:7px 0; }
+  .meter-name { font-size:0.82rem; color:var(--ink-2); }
+  .meter-track { height:10px; background:var(--hair); border-radius:5px; overflow:hidden; }
+  .meter-fill { height:100%; border-radius:5px 0 0 5px; }
+  .meter-val { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.84rem; text-align:right; color:var(--ink-2); }
+
+  /* charts */
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0 4px; }
+  @media (max-width:720px){ .charts { grid-template-columns:1fr; } }
+  .chart-card { background:var(--surface); border:1px solid var(--hair); border-radius:6px; padding:14px 14px 8px; }
+  .chart-card h3 { font-size:0.86rem; font-weight:600; margin:0 0 2px; }
+  .chart-card .sub { font-size:0.76rem; color:var(--muted); margin:0 0 8px; }
+  .chart-card svg { width:100%; height:auto; display:block; }
+  svg .grid { stroke:var(--hair); stroke-width:1; }
+  svg .axis { stroke:var(--muted); stroke-width:1; }
+  svg .tick { fill:var(--muted); font-size:11px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  svg .s1 { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  svg .s2 { fill:none; stroke:var(--accent-2); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  svg .d1 { fill:var(--accent); stroke:var(--surface); stroke-width:2; }
+  svg .d2 { fill:var(--accent-2); stroke:var(--surface); stroke-width:2; }
+  svg .dlabel { font-size:11px; font-family:-apple-system,sans-serif; }
+  svg .c1 { fill:var(--ink-2); } svg .c2 { fill:var(--ink-2); }
+  svg .best { stroke:var(--muted); stroke-width:1; stroke-dasharray:none; opacity:0.55; }
+  svg .best-label { fill:var(--muted); font-size:10.5px; }
+  .key { display:flex; gap:16px; font-size:0.76rem; color:var(--ink-2); margin-top:6px; }
+  .key span::before { content:""; display:inline-block; width:14px; height:2px; margin-right:6px; vertical-align:middle; border-radius:1px; }
+  .key .k1::before { background:var(--accent); }
+  .key .k2::before { background:var(--accent-2); }
+
+  .callout { border-radius:6px; padding:14px 16px; font-size:0.9rem; margin:18px 0; }
+  .callout strong { display:block; margin-bottom:4px; }
+  .callout.warn { background:var(--warn-bg); border:1px solid var(--warn-edge); color:var(--warn-ink); }
+  .callout.good { background:var(--good-bg); border:1px solid var(--good-edge); color:var(--good-ink); }
+
+  details { margin-top:20px; border-top:1px solid var(--hair); padding-top:12px; }
+  summary { cursor:pointer; font-size:0.86rem; color:var(--accent); font-weight:600; }
+  footer { margin-top:64px; padding-top:16px; border-top:1px solid var(--hair); color:var(--muted); font-size:0.78rem; line-height:1.7; }
+</style>
+
+<div class="page">
+  <h1>Port-Status Classifier v2 — Validation V3 Performance</h1>
+  <p class="subtitle">Trained model evaluated against the expanded 60-image validation set — now covering all three port states, including <code>vacant_without_dustcap</code> for the first time.</p>
+  <p class="meta">v3_thesis_pon_port_identifier &middot; 2026-07-07 &middot; model: nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt</p>
+
+  <div class="stats">
+    <div class="stat"><span class="value">89.10%</span><span class="label">Overall accuracy</span><span class="sub">1,283 / 1,440 crops</span></div>
+    <div class="stat"><span class="value">99.51%</span><span class="label">Occupancy accuracy</span><span class="sub">occupied vs vacant — 7 errors</span></div>
+    <div class="stat"><span class="value">0.853</span><span class="label">Macro F1</span><span class="sub">mean of 3 class F1s</span></div>
+    <div class="stat"><span class="value">1,440</span><span class="label">Val crops / 60 images</span><span class="sub">held out from training</span></div>
+  </div>
+
+  <h2>Validation dataset V3</h2>
+  <p class="section-note">The validation set grew from 40 to 60 images (20 new captures, 2026-07-06) and now includes ground-truth <code>vacant_without_dustcap</code> ports — the class that could not be measured at all against the previous validation set.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Class</th><th class="num">Train crops</th><th class="num">Val crops (V3)</th><th class="num">Val share</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--occ)"></span>occupied</td><td class="num">1,440</td><td class="num">663</td><td class="num">46.0%</td></tr>
+        <tr><td><span class="swatch" style="background:var(--dust)"></span>vacant_with_dustcap</td><td class="num">1,440</td><td class="num">490</td><td class="num">34.0%</td></tr>
+        <tr><td><span class="swatch" style="background:var(--nodust)"></span>vacant_without_dustcap</td><td class="num">1,440</td><td class="num">287</td><td class="num">19.9%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout good">
+    <strong>Geometry-aware labeling did the annotation work</strong>
+    All 1,440 validation ROIs were generated from just 60 four-point <code>nap_face</code> annotations — one polygon per photo. The geometry pipeline (PnP pose &rarr; projected 24-port grid, see <code>docs/PORT_ROI_CONSTRUCTION_AND_LABELING.md</code>) reconstructs every port's rotated ROI and identity label deterministically, so no port was ever boxed or labeled by hand. 60 clicks-of-4-points replaced 1,440 hand-drawn boxes.
+  </div>
+
+  <h2>Confusion matrix</h2>
+  <p class="section-note">Rows are ground truth, columns are the model's prediction. Cells shade by their share of the row's true-class crops (row-normalized), so the diagonal should be darkest. Hover any cell for detail.</p>
+
+  <div class="axis-row"><span class="axis-label">Predicted &rarr;</span></div>
+  <div class="matrix-wrap">
+    <div class="matrix">
+      <div class="cell corner"></div>
+      <div class="cell col-head">Occupied</div>
+      <div class="cell col-head">Vacant<br>w/ dustcap</div>
+      <div class="cell col-head">Vacant<br>no dustcap</div>
+      <div class="cell col-head">Row total</div>
+
+<div class="cell row-head">True: Occupied<span class="n">n = 663</span></div>
+      <div class="cell data-cell diag" style="background:#0f386c;color:#ffffff" tabindex="0">
+        <span class="count">657</span><span class="pct">99.1%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Occupied</strong><br><strong>657</strong> crops &middot; 99.1% of true occupied</div>
+      </div>
+      <div class="cell data-cell" style="background:#cbe0fa;color:#0b0b0b" tabindex="0">
+        <span class="count">6</span><span class="pct">0.9%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>6</strong> crops &middot; 0.9% of true occupied</div>
+      </div>
+      <div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">0</span><span class="pct">0.0%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>0</strong> crops &middot; 0.0% of true occupied</div>
+      </div>
+<div class="cell row-total">663<span class="n-label">support</span></div>
+
+<div class="cell row-head">True: Vacant w/ dustcap<span class="n">n = 490</span></div>
+      <div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">1</span><span class="pct">0.2%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Occupied</strong><br><strong>1</strong> crop &middot; 0.2% of true vacant w/ dustcap</div>
+      </div>
+      <div class="cell data-cell diag" style="background:#22497b;color:#ffffff" tabindex="0">
+        <span class="count">436</span><span class="pct">89.0%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>436</strong> crops &middot; 89.0% of true vacant w/ dustcap</div>
+      </div>
+      <div class="cell data-cell" style="background:#b8cfeb;color:#0b0b0b" tabindex="0">
+        <span class="count">53</span><span class="pct">10.8%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>53</strong> crops &middot; 10.8% of true vacant w/ dustcap</div>
+      </div>
+<div class="cell row-total">490<span class="n-label">support</span></div>
+
+<div class="cell row-head">True: Vacant no dustcap<span class="n">n = 287</span></div>
+      <div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">0</span><span class="pct">0.0%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Occupied</strong><br><strong>0</strong> crops &middot; 0.0% of true vacant no dustcap</div>
+      </div>
+      <div class="cell data-cell" style="background:#8ca8ca;color:#0b0b0b" tabindex="0">
+        <span class="count">97</span><span class="pct">33.8%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>97</strong> crops &middot; 33.8% of true vacant no dustcap</div>
+      </div>
+      <div class="cell data-cell diag" style="background:#4e709c;color:#ffffff" tabindex="0">
+        <span class="count">190</span><span class="pct">66.2%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>190</strong> crops &middot; 66.2% of true vacant no dustcap</div>
+      </div>
+<div class="cell row-total">287<span class="n-label">support</span></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span>0%</span><span class="ramp"></span><span>100% of row</span>
+    <span style="color:var(--muted)">— row-normalized, one hue = magnitude</span>
+  </div>
+  <p class="legend-note">The two vacant states account for 150 of the 157 total errors (97 no-dustcap&rarr;with-dustcap, 53 with-dustcap&rarr;no-dustcap). Occupied is almost never confused with either vacant state: 7 crossings in 1,440 crops.</p>
+
+  <h2>Occupancy-only view (occupied vs vacant)</h2>
+  <p class="section-note">Same 1,440 predictions, with the two vacant classes merged into a single <em>vacant</em> label. This is the decision the NIMS audit comparison actually consumes — a port is either taken or free — so it isolates how well the model answers that question, independent of the harder dust-cap distinction.</p>
+
+  <div class="axis-row"><span class="axis-label">Predicted &rarr;</span></div>
+  <div class="matrix-wrap">
+    <div class="matrix binary">
+      <div class="cell corner"></div>
+      <div class="cell col-head">Occupied</div>
+      <div class="cell col-head">Vacant<br>(either kind)</div>
+      <div class="cell col-head">Row total</div>
+
+      <div class="cell row-head">True: Occupied<span class="n">n = 663</span></div>
+      <div class="cell data-cell diag" style="background:#0f386c;color:#fff" tabindex="0">
+        <span class="count">657</span><span class="pct">99.1%</span>
+        <div class="tooltip">True <strong>occupied</strong> &rarr; predicted <strong>occupied</strong><br><strong>657</strong> crops &middot; 99.1% of true occupied</div>
+      </div>
+      <div class="cell data-cell" style="background:#cbe0fa;color:#0b0b0b" tabindex="0">
+        <span class="count">6</span><span class="pct">0.9%</span>
+        <div class="tooltip">True <strong>occupied</strong> &rarr; predicted <strong>vacant</strong><br><strong>6</strong> crops &middot; 0.9% of true occupied &middot; all 6 predicted vacant w/ dustcap</div>
+      </div>
+      <div class="cell row-total">663<span class="n-label">support</span></div>
+
+      <div class="cell row-head">True: Vacant<span class="n">n = 777</span></div>
+      <div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">1</span><span class="pct">0.1%</span>
+        <div class="tooltip">True <strong>vacant</strong> &rarr; predicted <strong>occupied</strong><br><strong>1</strong> crop &middot; 0.1% of true vacant</div>
+      </div>
+      <div class="cell data-cell diag" style="background:#0d366b;color:#fff" tabindex="0">
+        <span class="count">776</span><span class="pct">99.9%</span>
+        <div class="tooltip">True <strong>vacant</strong> &rarr; predicted <strong>vacant</strong><br><strong>776</strong> crops &middot; 99.9% of true vacant</div>
+      </div>
+      <div class="cell row-total">777<span class="n-label">support</span></div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Class</th><th class="num">Support</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
+      <tbody>
+        <tr><td>occupied</td><td class="num">663</td><td class="num">0.998</td><td class="num">0.991</td><td class="num">0.995</td></tr>
+        <tr><td>vacant (merged)</td><td class="num">777</td><td class="num">0.992</td><td class="num">0.999</td><td class="num">0.996</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Occupancy accuracy: 99.51%</strong> (1,433/1,440, 7 errors). The 6 occupied&rarr;vacant misses all landed on vacant_with_dustcap, and only 1 vacant port was ever called occupied — so as an occupancy auditor, the model is wrong on roughly 1 port in 200, and when it errs it slightly under-reports occupancy rather than inventing occupied ports.</p>
+
+  <h2>Per-class performance</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Class</th><th class="num">Support</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--occ)"></span>occupied</td><td class="num">663</td><td class="num">0.998</td><td class="num">0.991</td><td class="num">0.995</td></tr>
+        <tr><td><span class="swatch" style="background:var(--dust)"></span>vacant_with_dustcap</td><td class="num">490</td><td class="num">0.809</td><td class="num">0.890</td><td class="num">0.847</td></tr>
+        <tr><td><span class="swatch" style="background:var(--nodust)"></span>vacant_without_dustcap</td><td class="num">287</td><td class="num">0.782</td><td class="num">0.662</td><td class="num">0.717</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="meter-block">
+    <div class="meter-title">Recall by class</div>
+    <div class="meter-row"><div class="meter-name">occupied</div><div class="meter-track"><div class="meter-fill" style="width:99.1%;background:var(--occ)"></div></div><div class="meter-val">657/663 &middot; 99.1%</div></div>
+    <div class="meter-row"><div class="meter-name">vacant w/ dustcap</div><div class="meter-track"><div class="meter-fill" style="width:89.0%;background:var(--dust)"></div></div><div class="meter-val">436/490 &middot; 89.0%</div></div>
+    <div class="meter-row"><div class="meter-name">vacant no dustcap</div><div class="meter-track"><div class="meter-fill" style="width:66.2%;background:var(--nodust)"></div></div><div class="meter-val">190/287 &middot; 66.2%</div></div>
+  </div>
+
+  <h2>Where the errors live</h2>
+  <p class="section-note">Two clear patterns: errors concentrate in the newest capture session, and in the dust-cap distinction — not in occupancy.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Capture session</th><th class="num">Images</th><th class="num">Crops</th><th class="num">Correct</th><th class="num">Accuracy</th></tr></thead>
+      <tbody>
+        <tr><td>2025-09-21 (original validation shoot)</td><td class="num">40</td><td class="num">960</td><td class="num">900</td><td class="num">93.75%</td></tr>
+        <tr><td>2026-07-06 (new captures, incl. no-dustcap ports)</td><td class="num">20</td><td class="num">480</td><td class="num">383</td><td class="num">79.79%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The 40 original images reproduce the previous report's 93.75% exactly — the drop to 89.10% overall is entirely explained by the 20 new, harder images. Misclassifications also self-flag: mean top-1 confidence is <strong>0.94 on correct predictions vs 0.76 on errors</strong>, so a confidence threshold can route uncertain ports to manual review.</p>
+  <div class="callout warn">
+    <strong>The weak spot is the vacant/vacant boundary, and it is a data gap</strong>
+    <code>vacant_without_dustcap</code> recall is 66.2%, with every one of its 97 errors going to <code>vacant_with_dustcap</code>. The training set's no-dustcap examples come from only 12 physical tray configurations under studio-style lighting; the new validation captures include partially-seated caps and angles the training distribution doesn't cover. The fix is more no-dustcap training captures — the geometry pipeline makes that cheap (4 clicks per photo).
+  </div>
+
+  <h2>Training performance</h2>
+  <p class="section-note">yolov8n-cls &middot; 224 px crops &middot; batch 64 &middot; RTX 5090 &middot; requested 200 epochs, early-stopped at 70 (patience 50) &middot; best checkpoint from epoch 20. Training-time validation used the 2-class V2 set available at the time; everything above this section is the after-the-fact evaluation against V3.</p>
+  <div class="charts">
+    <div class="chart-card">
+      <h3>Loss</h3>
+      <p class="sub">Cross-entropy per epoch</p>
+      <svg viewBox="0 0 560 300" role="img" aria-label="Training and validation loss over 70 epochs">
+  <line x1="46" y1="266.0" x2="546" y2="266.0" class="grid"/>
+<text x="38" y="270.0" class="tick" text-anchor="end">0</text>
+<line x1="46" y1="182.7" x2="546" y2="182.7" class="grid"/>
+<text x="38" y="186.7" class="tick" text-anchor="end">0.4</text>
+<line x1="46" y1="99.3" x2="546" y2="99.3" class="grid"/>
+<text x="38" y="103.3" class="tick" text-anchor="end">0.8</text>
+<line x1="46" y1="16.0" x2="546" y2="16.0" class="grid"/>
+<text x="38" y="20.0" class="tick" text-anchor="end">1.2</text>
+  <text x="46.0" y="290" class="tick" text-anchor="middle">1</text>
+<text x="183.7" y="290" class="tick" text-anchor="middle">20</text>
+<text x="328.6" y="290" class="tick" text-anchor="middle">40</text>
+<text x="473.5" y="290" class="tick" text-anchor="middle">60</text>
+<text x="546.0" y="290" class="tick" text-anchor="middle">70</text>
+  <line x1="46" y1="266" x2="546" y2="266" class="axis"/>
+  <line x1="183.7" y1="16" x2="183.7" y2="266" class="best"/>
+  <text x="188.7" y="28" class="best-label">best epoch (20)</text>
+  <polyline points="46.0,76.8 53.2,101.2 60.5,95.8 67.7,41.0 75.0,145.3 82.2,105.1 89.5,216.2 96.7,155.6 104.0,140.6 111.2,65.1 118.5,204.1 125.7,197.5 133.0,232.4 140.2,191.1 147.4,137.8 154.7,211.3 161.9,195.5 169.2,185.0 176.4,195.0 183.7,235.7 190.9,192.2 198.2,216.7 205.4,181.6 212.7,215.9 219.9,162.3 227.2,202.6 234.4,212.3 241.7,160.1 248.9,180.6 256.1,191.9 263.4,162.3 270.6,181.8 277.9,165.7 285.1,216.6 292.4,176.7 299.6,135.8 306.9,207.4 314.1,216.7 321.4,171.2 328.6,192.0 335.9,169.7 343.1,108.4 350.3,171.4 357.6,165.1 364.8,208.5 372.1,191.4 379.3,189.7 386.6,187.8 393.8,204.1 401.1,186.4 408.3,164.6 415.6,222.9 422.8,148.4 430.1,188.5 437.3,185.8 444.6,179.4 451.8,185.1 459.0,162.7 466.3,185.0 473.5,162.4 480.8,206.6 488.0,194.5 495.3,195.4 502.5,195.6 509.8,177.0 517.0,194.1 524.3,174.7 531.5,132.0 538.8,167.7 546.0,176.9" class="s2"/>
+  <polyline points="46.0,61.1 53.2,104.1 60.5,114.4 67.7,117.9 75.0,121.9 82.2,130.4 89.5,137.7 96.7,137.9 104.0,141.3 111.2,150.1 118.5,149.8 125.7,152.1 133.0,157.1 140.2,160.7 147.4,164.0 154.7,165.5 161.9,166.9 169.2,168.4 176.4,173.1 183.7,175.8 190.9,177.2 198.2,178.8 205.4,180.9 212.7,181.1 219.9,186.3 227.2,183.7 234.4,184.8 241.7,191.6 248.9,185.3 256.1,189.1 263.4,191.8 270.6,190.1 277.9,193.8 285.1,192.1 292.4,194.6 299.6,194.1 306.9,201.2 314.1,194.3 321.4,197.5 328.6,202.5 335.9,199.5 343.1,197.2 350.3,203.8 357.6,199.4 364.8,202.4 372.1,204.0 379.3,204.0 386.6,205.8 393.8,206.7 401.1,204.2 408.3,208.2 415.6,208.9 422.8,208.2 430.1,206.4 437.3,210.1 444.6,209.7 451.8,210.0 459.0,209.7 466.3,209.8 473.5,209.9 480.8,210.4 488.0,216.6 495.3,210.2 502.5,215.1 509.8,215.6 517.0,215.5 524.3,215.8 531.5,215.7 538.8,217.1 546.0,215.6" class="s1"/>
+  <circle cx="546.0" cy="215.6" r="4" class="d1"/>
+  <circle cx="546.0" cy="176.9" r="4" class="d2"/>
+  <text x="495.3" y="206.6" class="dlabel c1" text-anchor="end">train 0.24</text>
+  <text x="495.3" y="167.9" class="dlabel c2" text-anchor="end">val 0.43</text>
+</svg>
+      <div class="key"><span class="k1">train loss</span><span class="k2">val loss</span></div>
+    </div>
+    <div class="chart-card">
+      <h3>Validation top-1 accuracy</h3>
+      <p class="sub">Against the training-time (V2) validation split</p>
+      <svg viewBox="0 0 560 300" role="img" aria-label="Validation top-1 accuracy over 70 epochs, best 93.75 percent at epoch 20">
+  <line x1="46" y1="266.0" x2="546" y2="266.0" class="grid"/>
+<text x="38" y="270.0" class="tick" text-anchor="end">0.5</text>
+<line x1="46" y1="216.0" x2="546" y2="216.0" class="grid"/>
+<text x="38" y="220.0" class="tick" text-anchor="end">0.6</text>
+<line x1="46" y1="166.0" x2="546" y2="166.0" class="grid"/>
+<text x="38" y="170.0" class="tick" text-anchor="end">0.7</text>
+<line x1="46" y1="116.0" x2="546" y2="116.0" class="grid"/>
+<text x="38" y="120.0" class="tick" text-anchor="end">0.8</text>
+<line x1="46" y1="66.0" x2="546" y2="66.0" class="grid"/>
+<text x="38" y="70.0" class="tick" text-anchor="end">0.9</text>
+<line x1="46" y1="16.0" x2="546" y2="16.0" class="grid"/>
+<text x="38" y="20.0" class="tick" text-anchor="end">1</text>
+  <text x="46.0" y="290" class="tick" text-anchor="middle">1</text>
+<text x="183.7" y="290" class="tick" text-anchor="middle">20</text>
+<text x="328.6" y="290" class="tick" text-anchor="middle">40</text>
+<text x="473.5" y="290" class="tick" text-anchor="middle">60</text>
+<text x="546.0" y="290" class="tick" text-anchor="middle">70</text>
+  <line x1="46" y1="266" x2="546" y2="266" class="axis"/>
+  <line x1="183.7" y1="16" x2="183.7" y2="266" class="best"/>
+  <polyline points="46.0,225.9 53.2,253.5 60.5,192.0 67.7,263.4 75.0,182.1 82.2,221.2 89.5,61.3 96.7,162.9 104.0,173.8 111.2,256.6 118.5,81.6 125.7,83.2 133.0,51.4 140.2,101.9 147.4,168.6 154.7,73.3 161.9,91.5 169.2,109.2 176.4,95.7 183.7,47.2 190.9,86.3 198.2,59.2 205.4,82.7 212.7,64.4 219.9,104.0 227.2,75.4 234.4,63.9 241.7,113.9 248.9,91.0 256.1,77.5 263.4,115.5 270.6,106.6 277.9,104.5 285.1,61.3 292.4,80.6 299.6,124.9 306.9,67.0 314.1,59.2 321.4,109.8 328.6,76.9 335.9,95.7 343.1,139.4 350.3,89.4 357.6,97.8 364.8,75.9 372.1,90.0 379.3,84.2 386.6,71.7 393.8,67.0 401.1,94.6 408.3,94.6 415.6,54.0 422.8,112.4 430.1,70.7 437.3,68.6 444.6,78.0 451.8,93.1 459.0,85.3 466.3,68.6 473.5,92.6 480.8,62.4 488.0,72.8 495.3,66.5 502.5,65.5 509.8,67.0 517.0,68.6 524.3,74.3 531.5,118.6 538.8,87.9 546.0,103.0" class="s1"/>
+  <circle cx="183.7" cy="47.2" r="5" class="d1"/>
+  <text x="191.7" y="39.2" class="dlabel c1">93.8% @ epoch 20 — checkpoint kept</text>
+</svg>
+    </div>
+  </div>
+  <p>Validation accuracy peaked early (93.8% at epoch 20) and never recovered past it while train loss kept falling — classic memorization onset, correctly caught by early stopping. The kept checkpoint is the epoch-20 weights evaluated throughout this report.</p>
+
+  <details>
+    <summary>Table view — confusion matrix</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>True \ Predicted</th><th class="num">Occupied</th><th class="num">Vacant w/ dustcap</th><th class="num">Vacant no dustcap</th><th class="num">Support</th></tr></thead>
+        <tbody>
+          <tr><td>Occupied</td><td class="num">657 (99.1%)</td><td class="num">6 (0.9%)</td><td class="num">0 (0.0%)</td><td class="num">663</td></tr>
+          <tr><td>Vacant w/ dustcap</td><td class="num">1 (0.2%)</td><td class="num">436 (89.0%)</td><td class="num">53 (10.8%)</td><td class="num">490</td></tr>
+          <tr><td>Vacant no dustcap</td><td class="num">0 (0.0%)</td><td class="num">97 (33.8%)</td><td class="num">190 (66.2%)</td><td class="num">287</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer>
+    Validation source: <code>dataset/validation/four_point_annotation_validation_dataset_V3.zip</code> + <code>traditional_validation_dataset_v6.zip</code> (status ground truth)<br>
+    ROI package: <code>outputs/traditional_detection_validation_dataset3_1_60_audit_roi_polygons_20260707_032727/</code> &middot; Crops: <code>datasets/port_status_dataset3_3_valV3_20260707/</code><br>
+    Weights: <code>runs/classify/runs/classify/nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt</code>
+  </footer>
+</div>

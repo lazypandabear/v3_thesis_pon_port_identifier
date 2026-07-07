@@ -1,0 +1,26 @@
+{
+  "output_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/port_status_dataset3_3_valV3_20260707",
+  "train_manifest": "outputs/_extracted_train_corrected_status/manifest.csv",
+  "train_images_dir": "outputs/_extracted_train_corrected_status/images_cvat",
+  "val_manifest": "outputs/traditional_detection_validation_dataset3_1_60_audit_roi_polygons_20260707_032727/manifest.csv",
+  "val_images_dir": "outputs/traditional_detection_validation_dataset3_1_60_audit_roi_polygons_20260707_032727/images_cvat",
+  "image_size": 224,
+  "train_crops": 4320,
+  "val_crops": 1440,
+  "train_source_images": 180,
+  "val_source_images": 60,
+  "train_class_counts": {
+    "occupied": 1440,
+    "vacant_with_dustcap": 1440,
+    "vacant_without_dustcap": 1440
+  },
+  "val_class_counts": {
+    "occupied": 663,
+    "vacant_with_dustcap": 490,
+    "vacant_without_dustcap": 287
+  },
+  "train_failures": [],
+  "val_failures": [],
+  "train_failure_count": 0,
+  "val_failure_count": 0
+}

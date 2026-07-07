@@ -1,0 +1,2 @@
+crop_path,image_id,port_id,label
+dataset/validation/traditional_validation_dataset_v3/images_cvat/20250921_153545.jpg,20250921_153545,unknown_port,occupied

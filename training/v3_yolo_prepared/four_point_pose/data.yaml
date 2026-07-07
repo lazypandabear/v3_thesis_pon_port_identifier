@@ -1,0 +1,7 @@
+path: /home/lazypandabear/vscode/v3_thesis_pon_port_identifier/training/v3_yolo_prepared/four_point_pose
+train: images/train
+val: images/val
+
+nc: 1
+names: [nap_face]
+kpt_shape: [4, 3]

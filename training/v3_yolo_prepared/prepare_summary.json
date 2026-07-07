@@ -1,0 +1,47 @@
+{
+  "output_root": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/training/v3_yolo_prepared",
+  "pose_yaml": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/training/v3_yolo_prepared/four_point_pose/data.yaml",
+  "traditional_yaml": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/training/v3_yolo_prepared/traditional_detection/data.yaml",
+  "stats": [
+    {
+      "split": "train",
+      "zip_path": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/dataset/train/four_point_annotation_train_dataset.zip",
+      "images": 180,
+      "labels": 180,
+      "objects": 180,
+      "missing_images": 0,
+      "skipped_images_no_label": 0,
+      "bad_shapes": 0
+    },
+    {
+      "split": "val",
+      "zip_path": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/dataset/validation/four_point_annotation_validation_dataset.zip",
+      "images": 40,
+      "labels": 40,
+      "objects": 40,
+      "missing_images": 0,
+      "skipped_images_no_label": 0,
+      "bad_shapes": 0
+    },
+    {
+      "split": "train",
+      "zip_path": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/dataset/train/traditional_detection_train_dataset3_1_180_audit_roi_polygons_CORRECTEDSTATUS_20260705.zip",
+      "images": 180,
+      "labels": 180,
+      "objects": 4320,
+      "missing_images": 0,
+      "skipped_images_no_label": 0,
+      "bad_shapes": 0
+    },
+    {
+      "split": "val",
+      "zip_path": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/dataset/validation/traditional_validation_dataset.zip",
+      "images": 40,
+      "labels": 40,
+      "objects": 960,
+      "missing_images": 0,
+      "skipped_images_no_label": 0,
+      "bad_shapes": 0
+    }
+  ]
+}

@@ -10,7 +10,7 @@ PYTHON = sys.executable # Use the same Python interpreter running this script
 NAP_SCRIPT = "app/nap_grid_axes.py"
 
 IMAGES_DIR = "training/yolo_pose_dataset/images/train"   # change if different
-CALIB_PATH = "calibration/ZTE_NUBIA_1X_calibration.npz"
+CALIB_PATH = "calibration/S26ultra20260421_calibration.npz"
 
 OUT_CROPS_DIR = "dataset/crops"
 OUT_JSON_DIR  = "dataset/pose_json"

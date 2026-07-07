@@ -36,7 +36,7 @@ from app.nap_grid_axes import (
 )
 
 POSE_MODEL_DEFAULT = "runs/pose/nap_side_face_pose_gpu/weights/best.pt"
-CALIB_DEFAULT = "calibration/ZTE_NUBIA_1X_calibration.npz"
+CALIB_DEFAULT = "calibration/S26ultra20260421_calibration.npz"
 
 
 def _angle_deg(v: np.ndarray) -> float:

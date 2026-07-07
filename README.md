@@ -67,12 +67,17 @@ current directory).
 
 ```bash
 source .venv/bin/activate
+OUTDIR="outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_$(date +%Y%m%d_%H%M%S)"
 python scripts/generate_dataset3_traditional_audit_roi_polygons_cvat.py \
-  --fourpoint-zip dataset/four_point_annotation_train_dataset.zip \
+  --fourpoint-zip dataset/train/four_point_annotation_train_dataset.zip \
   --xlsx outputs/dataset_planning/NAP_PORT_CONFIGURATION_FOR_DATASET_CREATION_T01-T12_20260704.xlsx \
   --calibration calibration/S26ultra20260421_calibration.npz \
-  --output-dir outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_<new-date> \
+  --output-dir "$OUTDIR" \
   --task-name "TRAIN SET FOR TRADITIONAL DETECTION"
+```
+
+```bash
+python app/nap_grid_axes.py  --image data/nap_image/107.jpg  --calib calibration/S26ultra20260421_calibration.npz  --click_geometry  --arrow_to NP2_P5  --guide_offset_x_ports 1.5  --guide_offset_y_ports -0.8  --save_guidance /tmp/np2_p5_guidance.jpg
 ```
 
 Note `--images-dir` is no longer required — the generator now resolves raw images directly out

@@ -47,6 +47,61 @@ from scripts.generate_dataset3_traditional_roi_boxes_cvat import (
     t_config_for_image,
     undistort_points_for_overlay,
 )
+
+
+def fallback_status_for_relative(relative_port_number: int) -> str:
+    """Default validation status rule when no workbook/status source is supplied.
+
+    Sir Master Chief's validation-set rule:
+    - relative ports 1..12  -> occupied
+    - relative ports 13..24 -> vacant_without_dustcap
+    """
+    return "occupied" if 1 <= relative_port_number <= 12 else "vacant_without_dustcap"
+
+
+def load_status_by_image_from_zip(zip_path: Path) -> dict[str, dict[str, str]]:
+    """Read per-image, per-port status from a CVAT zip with labeled `port` polygons.
+
+    Unlike the xlsx workbook (status shared across all lighting variants of the same
+    T-config), this keys status directly by image basename, for datasets like
+    dataset/validation/traditional_validation_dataset.zip where every image is its own
+    unique physical setup with no shared T-config.
+    """
+    status_by_image: dict[str, dict[str, str]] = {}
+    with zipfile.ZipFile(zip_path) as z:
+        xml_names = [n for n in z.namelist() if n.lower().endswith(".xml")]
+        if not xml_names:
+            raise FileNotFoundError(f"No annotations XML found in {zip_path}")
+        root = ET.fromstring(z.read(xml_names[0]))
+    for im in root.findall("image"):
+        basename = Path(im.get("name", "")).name
+        port_status: dict[str, str] = {}
+        for poly in im.findall("polygon[@label='port']"):
+            attrs = {a.get("name"): (a.text or "") for a in poly.findall("attribute")}
+            splitter = attrs.get("splitter")
+            port_number = attrs.get("port_number")
+            status = attrs.get("status")
+            if splitter and port_number and status:
+                port_status[f"NP{splitter}_P{port_number}"] = status
+        status_by_image[basename] = port_status
+    return status_by_image
+
+
+def attrs_from_port_id(port_id: str) -> dict[str, str]:
+    splitter = int(port_id.split("_")[0].replace("NP", ""))
+    port_number = int(port_id.split("_")[1].replace("P", ""))
+    relative_port_number = (splitter - 1) * 8 + port_number
+    column = "1" if port_number <= 4 else "2"
+    return {
+        "column": str(column),
+        "splitter": str(splitter),
+        "splitter_number": str(splitter),
+        "splitter_port": str(port_number),
+        "port_number": str(port_number),
+        "relative_port_number": str(relative_port_number),
+        "port_id": port_id,
+    }
+
 from scripts.generate_dataset3_traditional_roi_boxes_2d_cvat import roi_boxes_from_face as stable_2d_roi_boxes_from_face
 
 
@@ -96,18 +151,21 @@ def main():
     # raw image folder is no longer required. Only pass this if your raw images live
     # somewhere other than inside the fourpoint zip.
     ap.add_argument("--images-dir", default="")
-    ap.add_argument("--xlsx", default="outputs/dataset_planning/NAP_PORT_CONFIGURATION_FOR_DATASET_CREATION_T01-T12_20260704.xlsx")
+    ap.add_argument("--xlsx", default=None)
+    ap.add_argument("--status-source-zip", default=None, help="CVAT zip with labeled `port` polygons (status/splitter/port_number attributes) keyed per-image, e.g. dataset/validation/traditional_validation_dataset.zip. Alternative to --xlsx for datasets without shared T-configs.")
     ap.add_argument("--calibration", default="calibration/S26ultra20260421_calibration.npz")
     ap.add_argument("--output-dir", default="outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_20260704")
     ap.add_argument("--task-name", default="TRAIN SET FOR TRADITIONAL DETECTION - AUDIT ROI INSPECTION")
     ap.add_argument("--overlay-count", type=int, default=24)
+    ap.add_argument("--expected-images", type=int, default=None)
     args = ap.parse_args()
 
     fourpoint_zip = Path(args.fourpoint_zip)
     if not fourpoint_zip.is_absolute():
         fourpoint_zip = PROJECT_ROOT / fourpoint_zip
     images_dir = PROJECT_ROOT / args.images_dir
-    xlsx = PROJECT_ROOT / args.xlsx
+    xlsx = PROJECT_ROOT / args.xlsx if args.xlsx else None
+    status_source_zip = PROJECT_ROOT / args.status_source_zip if args.status_source_zip else None
     calib = PROJECT_ROOT / args.calibration
     out_dir = PROJECT_ROOT / args.output_dir
     out_images = out_dir / "images_cvat"
@@ -137,13 +195,18 @@ def main():
             continue
     src_root = ET.parse(src_ann).getroot()
     src_images = src_root.findall("image")
-    if len(src_images) != 180:
-        raise RuntimeError(f"Expected 180 source images, got {len(src_images)}")
+    if args.expected_images is not None and len(src_images) != args.expected_images:
+        raise RuntimeError(f"Expected {args.expected_images} source images, got {len(src_images)}")
 
     intr = CameraIntrinsics.from_npz_or_yaml(str(calib))
-    port_config = load_port_config(xlsx)
-    ports_meta = port_config["ports"]
-    status_by_cfg = port_config["status_by_cfg"]
+    if xlsx is not None:
+        port_config = load_port_config(xlsx)
+        ports_meta = port_config["ports"]
+        status_by_cfg = port_config["status_by_cfg"]
+    else:
+        ports_meta = None
+        status_by_cfg = {}
+    status_by_image = load_status_by_image_from_zip(status_source_zip) if status_source_zip is not None else {}
 
     root_poly = build_polygon_root(args.task_name, len(src_images), "run_full_audit.py-compatible roi_poly_2d polygons")
     root_box = build_cvat_root("TRAIN SET FOR TRADITIONAL DETECTION - AUDIT ROI BOX WRAPPERS", len(src_images), "Axis-aligned wrappers around audit roi_poly_2d polygons")
@@ -201,19 +264,16 @@ def main():
 
         for j, port in enumerate(port_data):
             port_id = port.get("label")
-            meta = ports_meta.get(port_id) if port_id else None
-            if meta is None:
-                bad.append((basename, f"unrecognized port_id={port_id!r} at index={j}")); continue
-            attrs = {
-                "status": status_by_cfg.get(cfg, {}).get(port_id, "unknown"),
-                "column": str(meta["column"]),
-                "splitter": str(meta["splitter"]),
-                "splitter_number": str(meta["splitter"]),
-                "splitter_port": str(meta["port_number"]),
-                "port_number": str(meta["port_number"]),
-                "relative_port_number": str(meta["relative_port_number"]),
-                "port_id": port_id,
-            }
+            if not port_id:
+                bad.append((basename, f"missing port_id at index={j}")); continue
+            meta = attrs_from_port_id(port_id)
+            if status_by_image:
+                status = status_by_image.get(basename, {}).get(port_id, "unknown")
+            elif status_by_cfg:
+                status = status_by_cfg.get(cfg, {}).get(port_id, "unknown")
+            else:
+                status = fallback_status_for_relative(int(meta["relative_port_number"]))
+            attrs = {"status": status, **meta}
             poly = port.get("roi_poly_2d") or []
             if len(poly) != 4:
                 bad.append((basename, f"missing roi_poly port_id={port_id}")); continue

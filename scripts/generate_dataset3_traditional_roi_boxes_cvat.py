@@ -101,7 +101,7 @@ def load_xlsx_cells(xlsx: Path) -> dict[str, dict[str, str]]:
         return out
 
 
-def load_status_map(xlsx: Path) -> dict[str, dict[str, str]]:
+def load_status_map(xlsx: Path | None) -> dict[str, dict[str, str]]:
     """Load per-port status for every T-configuration from the NAP port configuration workbook.
 
     Supports two schemas:
@@ -109,7 +109,12 @@ def load_status_map(xlsx: Path) -> dict[str, dict[str, str]]:
       authoritative capture-time ground truth (photographer's raw configuration sheet).
     - Legacy 3-class matrix (`ThreeClass_8_8_8_Matrix`): only T1..T3, meant to be reused
       cyclically. Kept for backward compatibility with older workbooks/scripts.
+
+    When no workbook is supplied, callers can fall back to a simple fixed mapping based on
+    the relative port number.
     """
+    if xlsx is None:
+        return {}
     cells = load_xlsx_cells(xlsx)
     if "Sheet1" in cells:
         return _load_full_status_matrix(cells["Sheet1"])
@@ -400,21 +405,26 @@ def draw_overlay(image_path: Path, rows, out_path: Path):
     img.save(out_path, quality=92)
 
 
+def fallback_status_for_relative(relative_port_number: int) -> str:
+    return "occupied" if 1 <= relative_port_number <= 12 else "vacant_with_dustcap"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fourpoint-zip", required=True)
     ap.add_argument("--images-dir", default="outputs/traditional_detection_train_dataset3_1_180_20260704/images_cvat")
-    ap.add_argument("--xlsx", default="outputs/dataset_planning/NAP_Port_Status_Dataset_Configuration_Matrix.xlsx")
+    ap.add_argument("--xlsx", default=None)
     ap.add_argument("--calibration", default="calibration/S26ultra20260421_calibration.npz")
     ap.add_argument("--output-dir", default="outputs/traditional_detection_train_dataset3_1_180_roi_boxes_20260704")
     ap.add_argument("--task-name", default="TRAIN SET FOR TRADITIONAL DETECTION")
     ap.add_argument("--overlay-count", type=int, default=24)
+    ap.add_argument("--expected-images", type=int, default=None, help="Optional expected count of source images; disable the check when omitted")
     args = ap.parse_args()
 
     fourpoint_zip = Path(args.fourpoint_zip)
     if not fourpoint_zip.is_absolute(): fourpoint_zip = PROJECT_ROOT / fourpoint_zip
     images_dir = PROJECT_ROOT / args.images_dir
-    xlsx = PROJECT_ROOT / args.xlsx
+    xlsx = PROJECT_ROOT / args.xlsx if args.xlsx else None
     calib = PROJECT_ROOT / args.calibration
     out_dir = PROJECT_ROOT / args.output_dir
     out_images = out_dir / "images_cvat"
@@ -431,8 +441,8 @@ def main():
     ann_path = extracted_dir / "annotations.xml"
     src_root = ET.parse(ann_path).getroot()
     src_images = src_root.findall("image")
-    if len(src_images) != 180:
-        raise RuntimeError(f"Expected 180 source images, got {len(src_images)}")
+    if args.expected_images is not None and len(src_images) != args.expected_images:
+        raise RuntimeError(f"Expected {args.expected_images} source images, got {len(src_images)}")
 
     intr = CameraIntrinsics.from_npz_or_yaml(str(calib))
     status_by_cfg = load_status_map(xlsx)
@@ -494,7 +504,10 @@ def main():
         for j, port in enumerate(port_data):
             rel = rel_for_audit_order(j)
             attrs = attrs_for_relative(rel, "unknown")
-            attrs["status"] = status_by_cfg.get(cfg, {}).get(attrs["port_id"], "unknown")
+            if status_by_cfg:
+                attrs["status"] = status_by_cfg.get(cfg, {}).get(attrs["port_id"], "unknown")
+            else:
+                attrs["status"] = fallback_status_for_relative(rel)
             x, y, bw, bh = [float(v) for v in port["bbox_2d"]]
             if not sane_box(x, y, bw, bh, width, height):
                 fallback_counts["bad_port_box"] += 1

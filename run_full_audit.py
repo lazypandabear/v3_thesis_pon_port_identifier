@@ -4,8 +4,8 @@
 # End-to-end:
 # 1) Detect side-face 4 keypoints (YOLOv8-pose)
 # 2) Generate per-port ROIs via geometry projection (nap_grid_axes.overlay_ports_from_side)
-# 3) Classify each port status (YOLO classify)
-# 4) Compare vs NIMS (SQLite) using a simple schema
+# 3) Detect/confirm port boxes with the newly trained direct detector
+# 4) Compare vs NIMS (SQLite) when a status-classifier is explicitly supplied
 # 5) Generate audit image (overlay + side panel) + audit JSON
 #
 # Target command:
@@ -26,24 +26,41 @@ from ultralytics import YOLO
 # ---------------- CONFIG ----------------
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 
-# Default to the latest balanced 3-class port-status classifier, but keep the
-# inference path configurable for A/B testing and rollback:
-#   NAP_POSE_MODEL=/path/to/pose.pt NAP_CLS_MODEL=/path/to/classifier.pt python run_full_audit.py ...
-# Mobile API inherits the same environment variables because it imports this module.
-DEFAULT_POSE_MODEL = r"runs/pose/nap_side_face_pose_blur_filtered_v1/weights/best.pt"
-LEGACY_CLS_MODEL = r"runs/classify/nap_port_status_cls_blur_filtered_v1/weights/best.pt"
-BALANCED_CLS_MODEL = r"runs/classify/nap_port_status_cls_balanced_3000_safe_resume_20260619_142843/weights/best.pt"
+# Default to the newly trained v3 models only.  The previous balanced classifier
+# was trained from the older/bad dataset and is intentionally not used by default.
+DEFAULT_POSE_MODEL = r"runs/v3_comparison_20260705_163227/four_point_pose_163227/weights/best.pt"
+DEFAULT_PORT_DETECT_MODEL = r"runs/v3_comparison_20260705_163227/traditional_detection_164916/weights/best.pt"
+DEFAULT_CLS_MODEL = r"runs/classify/runs/classify/nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt"
 POSE_MODEL = os.getenv("NAP_POSE_MODEL", DEFAULT_POSE_MODEL)
-CLS_MODEL = os.getenv("NAP_CLS_MODEL", BALANCED_CLS_MODEL)
+CLS_MODEL = os.getenv("NAP_CLS_MODEL", DEFAULT_CLS_MODEL)
+PORT_DETECT_MODEL = os.getenv("NAP_PORT_DETECT_MODEL", DEFAULT_PORT_DETECT_MODEL)
+OLD_BAD_DATASET_MODEL_MARKERS = (
+    "nap_port_status_cls_balanced_3000_safe_resume_20260619_142843",
+    "nap_port_status_cls_blur_filtered_v1",
+    "nap_port_status_cls_balanced/weights/best.pt",
+    "nap_side_face_pose_blur_filtered_v1",
+    "nap_side_face_pose_gpu",
+)
 
 
 def _resolve_project_path(path: str) -> str:
     return path if os.path.isabs(path) else os.path.join(PROJECT_ROOT, path)
 
 
+def _reject_old_bad_dataset_model(path: str | None, role: str):
+    if not path:
+        return
+    normalized = path.replace("\\", "/")
+    for marker in OLD_BAD_DATASET_MODEL_MARKERS:
+        if marker in normalized:
+            raise RuntimeError(
+                f"Refusing to load old/bad-dataset {role} model: {path}. "
+                "Use only the newly trained v3 models, or train a new v3 status classifier."
+            )
+
+
 # NOTE: Ensure this path exists exactly in your working directory.
-# If your file is named "ZTE_NUBIA_1X_calibration (1).npz", update this string or rename the file.
-CALIB_PATH = r"calibration/ZTE_NUBIA_1X_calibration.npz"
+CALIB_PATH = r"calibration/S26ultra20260421_calibration.npz"
 
 # Must expose: CameraIntrinsics, overlay_ports_from_side
 from app.nap_grid_axes import CameraIntrinsics, overlay_ports_from_side, rotated_roi_crop, undistort
@@ -56,7 +73,9 @@ CLASS_NAMES = ["occupied", "vacant_with_dustcap", "vacant_without_dustcap"]
 COLORS = {
     "occupied": (120, 120, 255),               # red-ish
     "vacant_with_dustcap": (255, 160, 200),    # purple-ish
-    "vacant_without_dustcap": (220, 220, 220)  # gray
+    "vacant_without_dustcap": (220, 220, 220), # gray
+    "port_detected": (120, 210, 120),          # green: detector confirmed a port
+    "port_not_detected": (180, 180, 180),      # gray: projected ROI not confirmed
 }
 
 FONT = cv.FONT_HERSHEY_SIMPLEX
@@ -87,7 +106,14 @@ def pad_to_h(im, H):
 # =========================
 def predict_side_points(pose_model, img_bgr):
     """
-    Expects 4 keypoints in labeled order: TR, BR, BL, TL.
+    The v3 four_point_pose model (trained via scripts/prepare_v3_yolo_datasets.py,
+    see order_quad_tl_tr_br_bl()) labels its 4 keypoints TL, TR, BR, BL. The
+    geometry pipeline (app.nap_grid_axes.side_plane_corners_mm) expects them in
+    TR, BR, BL, TL order, so we roll the raw model output by one position here.
+    Getting this wrong silently corrupts cv.solvePnP the same way "Bug 3" in
+    docs/GEOMETRY_AWARE_ROI_PIPELINE_LESSONS_LEARNED.md did: drift that grows
+    with distance from the anchor corner, worst on the second/left column.
+
     Returns (np.float64 shape (4,2), confidence_metadata) or (None, metadata).
     """
     r = pose_model.predict(img_bgr, imgsz=640, conf=0.25, verbose=False)[0]
@@ -105,11 +131,12 @@ def predict_side_points(pose_model, img_bgr):
     if r.keypoints is None or len(r.keypoints) == 0:
         return None, meta
 
-    # r.keypoints.xy: (num_instances, num_kpts, 2)
-    kpts = r.keypoints.xy[0].cpu().numpy()  # (4,2)
+    # r.keypoints.xy: (num_instances, num_kpts, 2), model order TL, TR, BR, BL.
+    reorder = [1, 2, 3, 0]  # TL,TR,BR,BL -> TR,BR,BL,TL
+    kpts = r.keypoints.xy[0].cpu().numpy()[reorder]  # (4,2)
     if getattr(r.keypoints, "conf", None) is not None:
         try:
-            kconf = r.keypoints.conf[0].cpu().numpy().astype(float)[:4]
+            kconf = r.keypoints.conf[0].cpu().numpy().astype(float)[:4][reorder]
             meta["keypoint_confidences"] = [round(float(v), 4) for v in kconf.tolist()]
             meta["mean_keypoint_confidence"] = round(float(np.mean(kconf)), 4)
             meta["min_keypoint_confidence"] = round(float(np.min(kconf)), 4)
@@ -153,6 +180,122 @@ def classify_crops_batched(cls_model, crops_bgr):
         label = CLASS_NAMES[cls_id]
         out.append((label, conf))
     return out
+
+
+def _xywh_to_xyxy(bbox_2d):
+    x, y, w, h = [float(v) for v in bbox_2d]
+    return [x, y, x + w, y + h]
+
+
+def _iou_xyxy(a, b):
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    iw, ih = max(0.0, ix2 - ix1), max(0.0, iy2 - iy1)
+    inter = iw * ih
+    area_a = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+    area_b = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+    denom = area_a + area_b - inter
+    return inter / denom if denom > 0 else 0.0
+
+
+def _center_inside_xyxy(inner, outer):
+    x1, y1, x2, y2 = inner
+    ox1, oy1, ox2, oy2 = outer
+    cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    return ox1 <= cx <= ox2 and oy1 <= cy <= oy2
+
+
+def _safe_rotated_or_bbox_crop(img_bgr, roi_poly_2d, bbox_2d):
+    """Crop a projected port ROI without allowing bad geometry to allocate huge arrays.
+
+    A poor 4-point pose prediction can produce extreme projected polygons.  The
+    mobile API must fail gracefully instead of letting OpenCV attempt a massive
+    warpPerspective allocation.  When the rotated polygon is not sane, fall back
+    to the already clamped axis-aligned bbox crop.
+    """
+    h, w = img_bgr.shape[:2]
+    x, y, bw, bh = clamp_bbox(bbox_2d, w, h)
+    bbox_crop = img_bgr[y:y + bh, x:x + bw].copy()
+    if roi_poly_2d is None:
+        return bbox_crop
+    try:
+        pts = np.asarray(roi_poly_2d, dtype=np.float32).reshape(4, 2)
+    except Exception:
+        return bbox_crop
+    if not np.isfinite(pts).all():
+        return bbox_crop
+    edge_lengths = [np.linalg.norm(pts[(i + 1) % 4] - pts[i]) for i in range(4)]
+    max_reasonable_edge = float(max(w, h) * 1.25)
+    if any(length < 2.0 or length > max_reasonable_edge for length in edge_lengths):
+        return bbox_crop
+    try:
+        return rotated_roi_crop(img_bgr, pts)
+    except cv.error:
+        return bbox_crop
+
+
+def detect_ports(port_detector_model, img_bgr):
+    """Run the newly trained v3 direct port detector on the undistorted image."""
+    r = port_detector_model.predict(img_bgr, imgsz=1280, conf=0.25, verbose=False)[0]
+    detections = []
+    if getattr(r, "boxes", None) is None or len(r.boxes) == 0:
+        return detections
+    xyxy = r.boxes.xyxy.cpu().numpy()
+    conf = r.boxes.conf.cpu().numpy()
+    cls = r.boxes.cls.cpu().numpy() if getattr(r.boxes, "cls", None) is not None else np.zeros(len(conf))
+    for box, score, cls_id in zip(xyxy, conf, cls):
+        detections.append(
+            {
+                "bbox_xyxy": [round(float(v), 2) for v in box.tolist()],
+                "conf": float(score),
+                "class_id": int(cls_id),
+            }
+        )
+    return detections
+
+
+def match_projected_ports_to_detections(prepared_ports, detections, min_iou=0.05):
+    """Assign detector confidence to each geometry-projected port ROI.
+
+    The v3 traditional model was trained as a one-class `port` detector, not a
+    three-class status detector. Therefore this function does not invent
+    occupied/vacant labels; it only records whether each generated ROI is
+    supported by the direct detector.
+    """
+    used = set()
+    for prepared in prepared_ports:
+        roi_xyxy = _xywh_to_xyxy(prepared["bbox_2d"])
+        best_idx = None
+        best_score = -1.0
+        best_iou = 0.0
+        for idx, det in enumerate(detections):
+            if idx in used:
+                continue
+            det_xyxy = det["bbox_xyxy"]
+            iou = _iou_xyxy(roi_xyxy, det_xyxy)
+            center_hit = _center_inside_xyxy(det_xyxy, roi_xyxy)
+            score = iou + (0.10 if center_hit else 0.0)
+            if score > best_score:
+                best_idx = idx
+                best_score = score
+                best_iou = iou
+        if best_idx is not None and (best_iou >= min_iou or best_score >= 0.10):
+            used.add(best_idx)
+            det = detections[best_idx]
+            prepared["status"] = "port_detected"
+            prepared["conf"] = float(det["conf"])
+            prepared["detector_match"] = {
+                "matched": True,
+                "bbox_xyxy": det["bbox_xyxy"],
+                "iou_with_projected_roi": round(float(best_iou), 4),
+                "class_id": det["class_id"],
+            }
+        else:
+            prepared["status"] = "port_not_detected"
+            prepared["conf"] = 0.0
+            prepared["detector_match"] = {"matched": False}
 
 
 # =========================
@@ -254,11 +397,18 @@ def build_side_panel(ports, panel_w=460, pad=20):
     y += 45
 
     # Legend entries
-    legend_items = [
-        ("occupied", "NAP PORT OCCUPIED"),
-        ("vacant_with_dustcap", "NAP PORT VACANT WITH DUST CAP"),
-        ("vacant_without_dustcap", "NAP PORT VACANT WITHOUT DUST CAP"),
-    ]
+    statuses_present = {p.get("status") for p in ports}
+    if statuses_present & {"occupied", "vacant_with_dustcap", "vacant_without_dustcap"}:
+        legend_items = [
+            ("occupied", "NAP PORT OCCUPIED"),
+            ("vacant_with_dustcap", "NAP PORT VACANT WITH DUST CAP"),
+            ("vacant_without_dustcap", "NAP PORT VACANT WITHOUT DUST CAP"),
+        ]
+    else:
+        legend_items = [
+            ("port_detected", "PORT DETECTED BY NEW V3 MODEL"),
+            ("port_not_detected", "PROJECTED PORT NOT CONFIRMED"),
+        ]
     for k, desc in legend_items:
         c = COLORS[k]
         cv.rectangle(panel, (pad, y), (pad + 32, y + 32), c, -1)
@@ -411,15 +561,26 @@ def main(
     calib_path=None,
     cls_model_path=None,
     pose_model_path=None,
+    port_detector_model_path=None,
 ):
     # Load models. Relative paths are resolved from the project root so the same
     # code works whether called by CLI, uvicorn/mobile API, or tests from another cwd.
     selected_pose_model = _resolve_project_path(pose_model_path or POSE_MODEL)
-    selected_cls_model = _resolve_project_path(cls_model_path or CLS_MODEL)
+    selected_cls_model = cls_model_path or CLS_MODEL
+    selected_cls_model = _resolve_project_path(selected_cls_model) if selected_cls_model else None
+    selected_port_detector_model = _resolve_project_path(port_detector_model_path or PORT_DETECT_MODEL)
+    _reject_old_bad_dataset_model(selected_pose_model, "pose")
+    _reject_old_bad_dataset_model(selected_cls_model, "classifier")
+    _reject_old_bad_dataset_model(selected_port_detector_model, "port detector")
     print(f"[INFO] Pose model: {selected_pose_model}")
-    print(f"[INFO] Port classifier: {selected_cls_model}")
+    print(f"[INFO] Port detector: {selected_port_detector_model}")
+    if selected_cls_model:
+        print(f"[INFO] Port status classifier: {selected_cls_model}")
+    else:
+        print("[INFO] Port status classifier: disabled; using v3 detector-only status labels")
     pose = YOLO(selected_pose_model)
-    cls = YOLO(selected_cls_model)
+    cls = YOLO(selected_cls_model) if selected_cls_model else None
+    port_detector = YOLO(selected_port_detector_model)
 
     # Camera intrinsics
     selected_calib_path = calib_path or CALIB_PATH
@@ -485,10 +646,7 @@ def main(
     valid_indices = []
     for p in port_data_list:
         x, y, bw, bh = clamp_bbox(p["bbox_2d"], w, h)
-        if "roi_poly_2d" in p:
-            crop = rotated_roi_crop(und, p["roi_poly_2d"])
-        else:
-            crop = und[y:y + bh, x:x + bw].copy()
+        crop = _safe_rotated_or_bbox_crop(und, p.get("roi_poly_2d"), [x, y, bw, bh])
 
         prepared = {
             "source": p,
@@ -501,9 +659,14 @@ def main(
             valid_crops.append(crop)
         prepared_ports.append(prepared)
 
-    for prepared_idx, (status, conf) in zip(valid_indices, classify_crops_batched(cls, valid_crops)):
-        prepared_ports[prepared_idx]["status"] = status
-        prepared_ports[prepared_idx]["conf"] = conf
+    port_detections = detect_ports(port_detector, und)
+    if cls is not None:
+        for prepared_idx, (status, conf) in zip(valid_indices, classify_crops_batched(cls, valid_crops)):
+            prepared_ports[prepared_idx]["status"] = status
+            prepared_ports[prepared_idx]["conf"] = conf
+            prepared_ports[prepared_idx]["detector_match"] = {"matched": None, "note": "status_classifier_used"}
+    else:
+        match_projected_ports_to_detections(prepared_ports, port_detections)
 
     ports = []
     for prepared in prepared_ports:
@@ -511,7 +674,15 @@ def main(
         status = prepared["status"]
         conf = prepared["conf"]
         nims_row = nims_get_port_simple(con, nap_code, p["label"])
-        if nims_row is None:
+        if cls is None:
+            nims_status = (nims_row or {}).get("port_status") if nims_row else None
+            compare = {
+                "ai_as_nims": "UNKNOWN",
+                "nims_as_occupancy": map_nims_to_occupancy(nims_status),
+                "aligned_with_nims": None,
+                "mismatch_type": "STATUS_CLASSIFIER_DISABLED_NEW_V3_DETECTOR_ONLY",
+            }
+        elif nims_row is None:
             compare = {
                 "ai_as_nims": map_ai_to_nims(status),
                 "aligned_with_nims": False,
@@ -528,6 +699,7 @@ def main(
             "roi_poly_2d": p.get("roi_poly_2d"),
             "status": status,
             "conf": conf,
+            "detector_match": prepared.get("detector_match"),
             "nims": nims_row,
             "compare": compare
         })
@@ -585,8 +757,11 @@ def main(
         },
         "models": {
             "pose_model": selected_pose_model,
-            "port_classifier_model": selected_cls_model,
-            "class_names": CLASS_NAMES,
+            "port_detector_model": selected_port_detector_model,
+            "port_status_classifier_model": selected_cls_model,
+            "status_mode": "status_classifier" if selected_cls_model else "v3_detector_only_no_status_classifier",
+            "class_names": CLASS_NAMES if selected_cls_model else ["port_detected", "port_not_detected"],
+            "port_detector_class_names": getattr(port_detector, "names", {}),
         },
         "pose": pose_data,
         "pose_quality": {
@@ -618,8 +793,9 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="audit_output.jpg")
     ap.add_argument("--json", default="audit_output.json")
     ap.add_argument("--calib", default=None)
-    ap.add_argument("--cls_model", default=None, help="Override port-status classifier .pt path")
+    ap.add_argument("--cls_model", default=None, help="Optional NEW port-status classifier .pt path; omit to avoid old classifier models")
     ap.add_argument("--pose_model", default=None, help="Override side-face pose model .pt path")
+    ap.add_argument("--port_detector_model", default=None, help="Override direct port detector .pt path")
     args = ap.parse_args()
 
     main(
@@ -631,4 +807,5 @@ if __name__ == "__main__":
         calib_path=args.calib,
         cls_model_path=args.cls_model,
         pose_model_path=args.pose_model,
+        port_detector_model_path=args.port_detector_model,
     )

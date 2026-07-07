@@ -53,6 +53,30 @@ cd "$PROJECT_DIR"
 export NIMS_DB_PATH="${NIMS_DB_PATH:-$PROJECT_DIR/test_nims.db}"
 mkdir -p "$(dirname "$NIMS_DB_PATH")"
 
+# New-dataset-only model policy for mobile testing.
+# The old status-classifier models were trained from the bad dataset and must not
+# be loaded accidentally from a stale shell export.
+OLD_MODEL_MARKERS=(
+  "nap_port_status_cls_balanced_3000_safe_resume_20260619_142843"
+  "nap_port_status_cls_blur_filtered_v1"
+  "nap_side_face_pose_blur_filtered_v1"
+  "nap_side_face_pose_gpu"
+)
+for marker in "${OLD_MODEL_MARKERS[@]}"; do
+  for var_name in NAP_POSE_MODEL NAP_PORT_DETECT_MODEL NAP_CLS_MODEL; do
+    var_value="${!var_name:-}"
+    if [[ "$var_value" == *"$marker"* ]]; then
+      echo "ERROR: $var_name points to an old/bad-dataset model:" >&2
+      echo "  $var_value" >&2
+      echo "Unset it and restart, or leave $var_name unset to use the current v3 default." >&2
+      exit 2
+    fi
+  done
+done
+export NAP_POSE_MODEL="${NAP_POSE_MODEL:-$PROJECT_DIR/runs/v3_comparison_20260705_163227/four_point_pose_163227/weights/best.pt}"
+export NAP_PORT_DETECT_MODEL="${NAP_PORT_DETECT_MODEL:-$PROJECT_DIR/runs/v3_comparison_20260705_163227/traditional_detection_164916/weights/best.pt}"
+export NAP_CLS_MODEL="${NAP_CLS_MODEL:-$PROJECT_DIR/runs/classify/runs/classify/nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt}"
+
 PIDS=()
 NAMES=()
 PORTS=()
@@ -126,6 +150,9 @@ echo "Project       : $PROJECT_DIR"
 echo "Python        : $PY"
 echo "Host          : $HOST"
 echo "NIMS_DB_PATH  : $NIMS_DB_PATH"
+echo "Pose model    : $NAP_POSE_MODEL"
+echo "Port detector : $NAP_PORT_DETECT_MODEL"
+echo "Status cls    : $NAP_CLS_MODEL"
 echo "Logs          : $LOG_DIR"
 echo
 

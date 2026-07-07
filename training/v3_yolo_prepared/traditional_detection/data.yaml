@@ -1,0 +1,6 @@
+path: /home/lazypandabear/vscode/v3_thesis_pon_port_identifier/training/v3_yolo_prepared/traditional_detection
+train: images/train
+val: images/val
+
+nc: 1
+names: [port]

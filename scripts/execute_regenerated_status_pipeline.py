@@ -135,7 +135,7 @@ def main() -> None:
     parser.add_argument("--accepted-manifest", default="dataset/quality/accepted_images_train.txt")
     parser.add_argument("--images-dir", default="training/yolo_pose_dataset/images/train")
     parser.add_argument("--labels-csv", default="dataset/labels.csv")
-    parser.add_argument("--calib", default="calibration/ZTE_NUBIA_1X_calibration.npz")
+    parser.add_argument("--calib", default="calibration/S26ultra20260421_calibration.npz")
     parser.add_argument("--val-ratio", type=float, default=0.20)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

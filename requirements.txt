@@ -16,6 +16,7 @@ pyyaml==6.0.3
 
 # Dev tooling UI (app/label_crops_app.py)
 streamlit==1.57.0
+streamlit-drawable-canvas==0.9.3
 
 # Debug notebook only (app/nap_pose_and_ports_debug.ipynb)
 matplotlib==3.10.9
