@@ -30,7 +30,9 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+import run_full_audit as audit_pipeline
 from run_full_audit import main as run_geometry_audit
+from app.backend_config import load_config as load_backend_config, update_config as update_backend_config
 from services.shared.nims_db import connect, normalize_container, row_to_dict, utc_now
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -271,6 +273,7 @@ def _summarize_audit(json_path: Path, image_path: Path, elapsed_ms: float) -> di
                 "roi_poly_2d": p.get("roi_poly_2d"),
                 "port_center_2d": p.get("port_center_2d"),
                 "port_face_pts_2d": p.get("port_face_pts_2d"),
+                "guide_arrow_start_2d": p.get("guide_arrow_start_2d"),
                 "nims_status": (p.get("nims") or {}).get("port_status"),
                 "aligned_with_nims": compare.get("aligned_with_nims"),
                 "mismatch_type": compare.get("mismatch_type"),
@@ -314,7 +317,9 @@ def _summarize_audit(json_path: Path, image_path: Path, elapsed_ms: float) -> di
         "aligned_with_nims": aligned,
         "mismatch_with_nims": mismatched,
         "pose_quality": pose_quality,
+        "geometry_refinement": data.get("geometry_refinement"),
         "models": data.get("models", {}),
+        "guidance_config": data.get("guidance_config"),
         **presence,
         "ports": ports,
         "overlay_image_base64": overlay_base64,
@@ -327,13 +332,41 @@ def _summarize_audit(json_path: Path, image_path: Path, elapsed_ms: float) -> di
     }
 
 
+def _audit_pipeline_model_info() -> dict[str, Any]:
+    """Expose the exact models loaded by the mobile Audit API.
+
+    This makes the Flutter Settings > Test connection result auditable. It also
+    prevents confusion where the web app is using the new classifier but the
+    phone is pointed at another/stale Audit API host.
+    """
+    pose_model = audit_pipeline._resolve_project_path(audit_pipeline.POSE_MODEL)
+    port_detector_model = audit_pipeline._resolve_project_path(audit_pipeline.PORT_DETECT_MODEL)
+    classifier_model = (
+        audit_pipeline._resolve_project_path(audit_pipeline.CLS_MODEL)
+        if audit_pipeline.CLS_MODEL
+        else None
+    )
+    return {
+        "pose_model": pose_model,
+        "pose_model_exists": Path(pose_model).is_file(),
+        "port_detector_model": port_detector_model,
+        "port_detector_model_exists": Path(port_detector_model).is_file(),
+        "port_status_classifier_model": classifier_model,
+        "port_status_classifier_model_exists": Path(classifier_model).is_file() if classifier_model else False,
+    }
+
+
 async def health(request: Request) -> JSONResponse:
+    model_info = _audit_pipeline_model_info()
     return JSONResponse(
         {
             "ok": True,
             "service": "geometry-aware-nap-audit-api",
             "db_exists": DEFAULT_DB.exists(),
             "output_root": str(OUTPUT_ROOT),
+            "models": model_info,
+            "port_status_classifier_model": model_info["port_status_classifier_model"],
+            "port_status_classifier_model_exists": model_info["port_status_classifier_model_exists"],
         }
     )
 
@@ -672,10 +705,129 @@ async def provisioning_validate(request: Request) -> JSONResponse:
         )
 
 
+async def guidance_config_endpoint(request: Request) -> JSONResponse:
+    """GET returns config.yaml; POST deep-merges known keys into it.
+
+    run_full_audit.main() hot-reloads the config per request, so a POST here is
+    live for the very next /audit call — no restart needed. The Flutter app
+    receives the applied values back in every audit response
+    (`guidance_config` + per-port `guide_arrow_start_2d`).
+    """
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"ok": False, "error": "Body must be a JSON object"}, status_code=400)
+        cfg = update_backend_config(body)
+        return JSONResponse({"ok": True, "config": cfg, "applies": "next audit request"})
+    return JSONResponse({"ok": True, "config": load_backend_config()})
+
+
+SETTINGS_HTML = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NAP Audit Backend Settings</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; font-family: system-ui, sans-serif; background:#030712; color:#f9fafb; }
+  header { padding:12px 16px; border-bottom:1px solid #1f2937; background:#020617; }
+  h1 { margin:0; font-size:18px; } h2 { font-size:14px; margin:18px 0 8px; color:#facc15; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  .row { display:grid; grid-template-columns:220px 1fr 90px; gap:10px; align-items:center; margin:8px 0; }
+  .row label { font-size:13px; color:#d1d5db; }
+  .row code { color:#fde68a; font-size:11px; display:block; }
+  input[type="range"] { width:100%; accent-color:#facc15; }
+  input[type="number"] { width:100%; padding:6px; border-radius:8px; border:1px solid #374151; background:#020617; color:#f9fafb; }
+  button { padding:10px 18px; border-radius:8px; border:1px solid #374151; background:#1f2937; color:#f9fafb; cursor:pointer; margin-top:16px; }
+  button:hover { background:#374151; }
+  .hint { color:#9ca3af; font-size:12px; line-height:1.5; }
+  #status { margin-top:10px; font-size:13px; }
+  .ok { color:#22c55e; } .bad { color:#f87171; }
+</style>
+</head>
+<body>
+<header><h1>NAP Audit Backend Settings — applied live to the next audit request</h1></header>
+<main>
+  <p class="hint">These values live in <b>config.yaml</b> and are hot-reloaded by the audit pipeline on every request, so saving here changes the mobile app's arrow and geometry immediately — no restarts. Arrow offsets are in multiples of the average projected port-face size (calibrate them visually with <b>app/manual_port_target_webapp.py</b>).</p>
+  <div id="fields"></div>
+  <button id="save">Save to config.yaml</button>
+  <div id="status"></div>
+</main>
+<script>
+const FIELDS = [
+  ['guidance','offset_x_ports','Arrow tail X offset','ports-width multiples',-10,10,0.05],
+  ['guidance','offset_y_ports','Arrow tail Y offset','ports-height multiples',-10,10,0.05],
+  ['geometry','port_ht_mm','Port height','mm',5,15,0.1],
+  ['geometry','v_gap_mm','Row gap','mm',0,8,0.1],
+  ['geometry','port_len_mm','Port width','mm',8,20,0.1],
+  ['geometry','h_gap_mm','Stack gap','mm',0,25,0.1],
+  ['geometry','port_depth_mm','Side-face depth','mm',5,20,0.1],
+  ['geometry','side_top_margin_mm','Quad top margin','mm',0,5,0.1],
+  ['geometry','side_bottom_margin_mm','Quad bottom margin','mm',0,5,0.1],
+  ['roi','width_to_port_height_ratio','ROI width ratio','x port height',1,5,0.05],
+  ['roi','height_to_port_height_ratio','ROI height ratio','x port height',0.5,3,0.05],
+  ['roi','ext_mm','ROI sideways extension','mm',0,60,1],
+];
+let cfg = {};
+function fid(s,k){ return `f_${s}_${k}`; }
+function build(){
+  document.getElementById('fields').innerHTML = FIELDS.map(([s,k,name,unit,min,max,step]) => {
+    const v = (cfg[s]||{})[k];
+    return `<div class="row">
+      <label>${name} <code>${s}.${k} (${unit})</code></label>
+      <input type="range" id="rng_${fid(s,k)}" min="${min}" max="${max}" step="${step}" value="${v}" />
+      <input type="number" id="num_${fid(s,k)}" step="${step}" value="${v}" />
+    </div>`;
+  }).join('');
+  for (const [s,k] of FIELDS.map(f=>[f[0],f[1]])) {
+    const rng = document.getElementById(`rng_${fid(s,k)}`);
+    const num = document.getElementById(`num_${fid(s,k)}`);
+    rng.addEventListener('input', () => { num.value = rng.value; });
+    num.addEventListener('input', () => { rng.value = num.value; });
+  }
+}
+async function loadCfg(){
+  const r = await fetch('/guidance-config'); const d = await r.json();
+  cfg = d.config || {}; build();
+}
+document.getElementById('save').addEventListener('click', async () => {
+  const updates = {};
+  for (const [s,k] of FIELDS.map(f=>[f[0],f[1]])) {
+    const v = Number(document.getElementById(`num_${fid(s,k)}`).value);
+    if (!isFinite(v)) continue;
+    (updates[s] = updates[s] || {})[k] = v;
+  }
+  const st = document.getElementById('status');
+  try {
+    const r = await fetch('/guidance-config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(updates)});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'save failed');
+    cfg = d.config; build();
+    st.innerHTML = '<span class="ok">Saved. Applies to the next audit request (mobile app included).</span>';
+  } catch (err) {
+    st.innerHTML = `<span class="bad">${err.message}</span>`;
+  }
+});
+loadCfg();
+</script>
+</body>
+</html>
+"""
+
+
+async def settings_page(request: Request) -> Response:
+    return Response(SETTINGS_HTML, media_type="text/html; charset=utf-8")
+
+
 routes = [
     Route("/health", health, methods=["GET"]),
     Route("/audit", audit, methods=["POST"]),
     Route("/provisioning/validate", provisioning_validate, methods=["POST"]),
+    Route("/guidance-config", guidance_config_endpoint, methods=["GET", "POST"]),
+    Route("/settings", settings_page, methods=["GET"]),
 ]
 
 app = Starlette(debug=False, routes=routes)

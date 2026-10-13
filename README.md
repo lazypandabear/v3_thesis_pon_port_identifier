@@ -91,3 +91,11 @@ no `bad` records, and a `status_counts` of 1440/1440/1440 in the printed summary
 - [`docs/thesis_chapter4_5_draft.md`](docs/thesis_chapter4_5_draft.md) — thesis chapter draft.
 - [`services/README.md`](services/README.md) — backend services setup (ports, DB path, run script).
 - [`outputs/dataset_planning/NAP_PORT_CONFIGURATION_FOR_DATASET_CREATION_T01-T12_EXPLANATION.md`](outputs/dataset_planning/NAP_PORT_CONFIGURATION_FOR_DATASET_CREATION_T01-T12_EXPLANATION.md) — how to read the port-status configuration workbook.
+
+
+
+netsh interface portproxy add v4tov4 listenaddress=192.168.50.121 listenport=8765 connectaddress=172.21.217.33 connectport=8765
+
+New-NetFirewallRule -DisplayName "NAP Audit Webapp 8765" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765
+
+netsh interface portproxy add v4tov4 listenaddress=192.168.50.121 listenport=8008 connectaddress=172.21.217.33 connectport=8008

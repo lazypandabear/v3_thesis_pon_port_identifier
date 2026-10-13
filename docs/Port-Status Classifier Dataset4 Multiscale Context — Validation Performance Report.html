@@ -1,0 +1,311 @@
+<title>Port-Status Classifier Dataset4 Multiscale Context — Validation Performance Report</title>
+<style>
+  :root {
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --hair:#e1e0d9; --accent:#2a78d6; --accent-2:#e34948;
+    --warn-bg:#fdf3e2; --warn-ink:#7a4a04; --warn-edge:#f0cd8e;
+    --good-bg:#e9f5e9; --good-ink:#0d4f0d; --good-edge:#bfe3bf;
+    --occ:#e34948; --dust:#4a3aa7; --nodust:#1baf7a;
+    --nodata-bg:#eceae4; --nodata-stripe:#dedad0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page:#0d0d0d; --surface:#17181a; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#8f8d86;
+      --hair:#2c2c2a; --accent:#6ea8f0; --accent-2:#e66767;
+      --warn-bg:#2a220f; --warn-ink:#f0cd8e; --warn-edge:#4a3a1a;
+      --good-bg:#122712; --good-ink:#a5d6a5; --good-edge:#234a23;
+      --occ:#e66767; --dust:#9085e9; --nodust:#199e70;
+      --nodata-bg:#232421; --nodata-stripe:#2b2c28;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page:#0d0d0d; --surface:#17181a; --ink:#ffffff; --ink-2:#c3c2b7; --muted:#8f8d86;
+    --hair:#2c2c2a; --accent:#6ea8f0; --accent-2:#e66767;
+    --warn-bg:#2a220f; --warn-ink:#f0cd8e; --warn-edge:#4a3a1a;
+    --good-bg:#122712; --good-ink:#a5d6a5; --good-edge:#234a23;
+    --occ:#e66767; --dust:#9085e9; --nodust:#199e70;
+    --nodata-bg:#232421; --nodata-stripe:#2b2c28;
+  }
+  :root[data-theme="light"] {
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --hair:#e1e0d9; --accent:#2a78d6; --accent-2:#e34948;
+    --warn-bg:#fdf3e2; --warn-ink:#7a4a04; --warn-edge:#f0cd8e;
+    --good-bg:#e9f5e9; --good-ink:#0d4f0d; --good-edge:#bfe3bf;
+    --occ:#e34948; --dust:#4a3aa7; --nodust:#1baf7a;
+    --nodata-bg:#eceae4; --nodata-stripe:#dedad0;
+  }
+  * { box-sizing:border-box; }
+  body {
+    background:var(--page); color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55; margin:0; padding:56px 24px 96px;
+  }
+  .page { max-width:840px; margin:0 auto; }
+  h1,h2 { font-family:Iowan Old Style,Palatino Linotype,Palatino,Georgia,serif; font-weight:600; text-wrap:balance; }
+  h1 { font-size:2rem; margin:0 0 6px; letter-spacing:-0.01em; }
+  .subtitle { color:var(--ink-2); font-size:1.02rem; margin:0 0 6px; max-width:66ch; }
+  .meta { color:var(--muted); font-size:0.82rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:0 0 40px; }
+  h2 { font-size:1.15rem; margin:56px 0 6px; padding-left:14px; border-left:3px solid var(--accent); }
+  .section-note { color:var(--ink-2); font-size:0.92rem; margin:0 0 20px; padding-left:17px; max-width:72ch; }
+  p { margin:0 0 14px; max-width:70ch; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85em; background:var(--surface); border:1px solid var(--hair); border-radius:4px; padding:1px 5px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 8px; }
+  @media (max-width:640px){ .stats { grid-template-columns:repeat(2,1fr); } }
+  .stat { background:var(--surface); border:1px solid var(--hair); border-radius:6px; padding:14px 16px; }
+  .stat .value { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:1.5rem; font-weight:600; display:block; }
+  .stat .label { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+  .stat .sub { font-size:0.76rem; color:var(--ink-2); display:block; margin-top:2px; }
+
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:0.9rem; margin:6px 0 10px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--hair); }
+  th { color:var(--muted); font-weight:500; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; }
+  td.num,th.num { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; text-align:right; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:middle; }
+  .delta-up { color:var(--good-ink); font-weight:600; }
+  .delta-down { color:var(--accent-2); font-weight:600; }
+
+  /* confusion matrix */
+  .matrix-wrap { overflow-x:auto; margin:24px 0 6px; }
+  .matrix { display:grid; grid-template-columns:158px repeat(3,128px) 84px; grid-template-rows:44px repeat(3,90px); gap:3px; width:max-content; min-width:100%; }
+  .cell { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:4px; font-size:0.8rem; text-align:center; padding:4px; position:relative; }
+  .corner { background:transparent; }
+  .col-head,.row-head { background:transparent; color:var(--ink-2); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.03em; line-height:1.25; }
+  .col-head { align-items:flex-end; padding-bottom:8px; }
+  .row-head { align-items:flex-end; text-align:right; padding-right:10px; justify-content:center; }
+  .row-head .n { display:block; font-size:0.66rem; color:var(--muted); text-transform:none; letter-spacing:0; margin-top:2px; }
+  .data-cell { cursor:default; outline:2px solid transparent; outline-offset:-2px; transition:outline-color 120ms ease; }
+  .data-cell:hover,.data-cell:focus-visible { outline-color:var(--accent); }
+  .data-cell .count { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:1.24rem; font-weight:600; }
+  .data-cell .pct { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.72rem; opacity:0.85; margin-top:1px; }
+  .diag { font-weight:700; }
+  .row-total { background:var(--surface); border:1px solid var(--hair); color:var(--ink-2); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.88rem; }
+  .row-total .n-label { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); margin-top:2px; font-family:-apple-system,sans-serif; }
+  .axis-row { display:flex; align-items:center; gap:8px; margin:2px 0 0 158px; }
+  .matrix.binary { grid-template-columns:158px repeat(2,150px) 84px; grid-template-rows:44px repeat(2,90px); }
+  .axis-label { font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+  .tooltip {
+    position:absolute; bottom:calc(100% + 8px); left:50%;
+    transform:translateX(-50%) translateY(4px);
+    background:var(--ink); color:var(--page);
+    font-family:-apple-system,sans-serif; font-size:0.76rem; line-height:1.4;
+    padding:8px 10px; border-radius:6px; white-space:nowrap; pointer-events:none;
+    opacity:0; transition:opacity 120ms ease, transform 120ms ease; z-index:5;
+  }
+  .tooltip strong { font-variant-numeric:tabular-nums; }
+  .data-cell:hover .tooltip,.data-cell:focus-visible .tooltip { opacity:1; transform:translateX(-50%) translateY(0); }
+  .legend { display:flex; align-items:center; gap:10px; margin:22px 0 4px; font-size:0.78rem; color:var(--ink-2); flex-wrap:wrap; }
+  .ramp { width:160px; height:10px; border-radius:5px; background:linear-gradient(to right,#cde2fb,#86b6ef,#3987e5,#0d366b); }
+  .legend-note { color:var(--muted); font-size:0.78rem; margin:0 0 8px; max-width:72ch; }
+
+  /* meters */
+  .meter-block { margin:16px 0 4px; }
+  .meter-title { font-size:0.86rem; font-weight:600; margin:14px 0 6px; }
+  .meter-row { display:grid; grid-template-columns:96px 1fr 118px; align-items:center; gap:12px; margin:7px 0; }
+  .meter-name { font-size:0.82rem; color:var(--ink-2); }
+  .meter-track { height:10px; background:var(--hair); border-radius:5px; overflow:hidden; }
+  .meter-fill { height:100%; border-radius:5px 0 0 5px; }
+  .meter-val { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; font-size:0.84rem; text-align:right; color:var(--ink-2); }
+
+  /* charts */
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0 4px; }
+  @media (max-width:720px){ .charts { grid-template-columns:1fr; } }
+  .chart-card { background:var(--surface); border:1px solid var(--hair); border-radius:6px; padding:14px 14px 8px; }
+  .chart-card h3 { font-size:0.86rem; font-weight:600; margin:0 0 2px; }
+  .chart-card .sub { font-size:0.76rem; color:var(--muted); margin:0 0 8px; }
+  .chart-card svg { width:100%; height:auto; display:block; }
+  svg .grid { stroke:var(--hair); stroke-width:1; }
+  svg .axis { stroke:var(--muted); stroke-width:1; }
+  svg .tick { fill:var(--muted); font-size:11px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  svg .s1 { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  svg .s2 { fill:none; stroke:var(--accent-2); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  svg .d1 { fill:var(--accent); stroke:var(--surface); stroke-width:2; }
+  svg .d2 { fill:var(--accent-2); stroke:var(--surface); stroke-width:2; }
+  svg .dlabel { font-size:11px; font-family:-apple-system,sans-serif; }
+  svg .c1 { fill:var(--ink-2); } svg .c2 { fill:var(--ink-2); }
+  svg .best { stroke:var(--muted); stroke-width:1; stroke-dasharray:none; opacity:0.55; }
+  svg .best-label { fill:var(--muted); font-size:10.5px; }
+  .key { display:flex; gap:16px; font-size:0.76rem; color:var(--ink-2); margin-top:6px; }
+  .key span::before { content:""; display:inline-block; width:14px; height:2px; margin-right:6px; vertical-align:middle; border-radius:1px; }
+  .key .k1::before { background:var(--accent); }
+  .key .k2::before { background:var(--accent-2); }
+
+  .callout { border-radius:6px; padding:14px 16px; font-size:0.9rem; margin:18px 0; }
+  .callout strong { display:block; margin-bottom:4px; }
+  .callout.warn { background:var(--warn-bg); border:1px solid var(--warn-edge); color:var(--warn-ink); }
+  .callout.good { background:var(--good-bg); border:1px solid var(--good-edge); color:var(--good-ink); }
+
+  details { margin-top:20px; border-top:1px solid var(--hair); padding-top:12px; }
+  summary { cursor:pointer; font-size:0.86rem; color:var(--accent); font-weight:600; }
+  footer { margin-top:64px; padding-top:16px; border-top:1px solid var(--hair); color:var(--muted); font-size:0.78rem; line-height:1.7; }
+
+  .path-list { font-size:0.82rem; line-height:1.7; }
+  .path-list code { word-break:break-all; }
+  .mini-note { color:var(--muted); font-size:0.78rem; margin-top:4px; }
+</style>
+<div class="page">
+  <h1>Port-Status Classifier Dataset4 — Multi-Scale Context Validation Performance</h1>
+  <p class="subtitle">YOLOv8n classification baseline trained on review-first multi-scale/context crops from the T01–T12 NAP port dataset. The report mirrors the earlier validation-performance artifact but focuses on this balanced synthetic/derived crop experiment.</p>
+  <p class="meta">v3_thesis_pon_port_identifier &middot; 2026-07-07 &middot; model: nap_port_status_cls_dataset4_multiscale_context_200ep_20260707_232401/weights/best.pt</p>
+
+  <div class="stats">
+    <div class="stat"><span class="value">78.01%</span><span class="label">Overall top-1</span><span class="sub">2,022 / 2,592 validation crops</span></div>
+    <div class="stat"><span class="value">95.68%</span><span class="label">Occupancy accuracy</span><span class="sub">occupied vs vacant — 112 errors</span></div>
+    <div class="stat"><span class="value">0.777</span><span class="label">Macro F1</span><span class="sub">mean of 3 class F1s</span></div>
+    <div class="stat"><span class="value">2,592</span><span class="label">Val crops</span><span class="sub">balanced: 864 per class</span></div>
+  </div>
+
+  <h2>Purpose of this artifact</h2>
+  <p class="section-note">This HTML explains the Dataset4 training run in the same teaching/reporting style as the previous classifier report. It is intended for Claude Code handoff, thesis documentation, and quick visual review.</p>
+  <p>Dataset4 was built from the T01–T12 planned NAP port configurations using three crop scales per port. The intent was to expose the classifier to tight, normal, and wide context around each deterministic ROI while keeping the validation split balanced across the three target port-status classes.</p>
+  <div class="callout warn"><strong>Interpretation guardrail</strong>This model is a useful baseline, but the two vacant subclasses are still frequently confused. It should not yet be treated as a final production classifier without confidence/margin thresholds and human-review fallback for uncertain vacant predictions.</div>
+
+  <h2>Training and validation dataset</h2>
+  <div class="table-wrap"><table><thead><tr><th>Class</th><th class="num">Train crops</th><th class="num">Validation crops</th><th class="num">Validation share</th></tr></thead><tbody>
+    <tr><td><span class="swatch" style="background:var(--occ)"></span>occupied</td><td class="num">3,456</td><td class="num">864</td><td class="num">33.3%</td></tr>
+    <tr><td><span class="swatch" style="background:var(--dust)"></span>vacant_with_dustcap</td><td class="num">3,456</td><td class="num">864</td><td class="num">33.3%</td></tr>
+    <tr><td><span class="swatch" style="background:var(--nodust)"></span>vacant_without_dustcap</td><td class="num">3,456</td><td class="num">864</td><td class="num">33.3%</td></tr>
+  </tbody></table></div>
+  <p>The full validation set contains 2,592 crops. Class balance is intentionally controlled, so the accuracy and macro-F1 are easier to interpret than in naturally imbalanced field validation sets.</p>
+
+  <h2>Confusion matrix</h2>
+  <p class="section-note">Rows are ground truth, columns are model predictions from <code>weights/best.pt</code> recomputed directly against the validation folders. Cells are row-normalized: darker cells mean a larger share of that true class.</p>
+  <div class="axis-row"><span class="axis-label">Predicted &rarr;</span></div>
+<div class="matrix-wrap">
+<div class="matrix">
+<div class="cell corner"></div>
+<div class="cell col-head">Occupied</div>
+<div class="cell col-head">Vacant<br>w/ dustcap</div>
+<div class="cell col-head">Vacant<br>no dustcap</div>
+<div class="cell col-head">Row total</div>
+<div class="cell row-head">True: Occupied<span class="n">n = 864</span></div>
+<div class="cell data-cell diag" style="background:#0d366b;color:#ffffff" tabindex="0">
+        <span class="count">840</span><span class="pct">97.2%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Occupied</strong><br><strong>840</strong> crops &middot; 97.2% of true occupied</div>
+      </div>
+<div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">5</span><span class="pct">0.6%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>5</strong> crops &middot; 0.6% of true occupied</div>
+      </div>
+<div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">19</span><span class="pct">2.2%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>19</strong> crops &middot; 2.2% of true occupied</div>
+      </div>
+<div class="cell row-total">864<span class="n-label">support</span></div>
+<div class="cell row-head">True: Vacant w/ dustcap<span class="n">n = 864</span></div>
+<div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">35</span><span class="pct">4.1%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Occupied</strong><br><strong>35</strong> crops &middot; 4.1% of true vacant w/ dustcap</div>
+      </div>
+<div class="cell data-cell diag" style="background:#315786;color:#ffffff" tabindex="0">
+        <span class="count">581</span><span class="pct">67.2%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>581</strong> crops &middot; 67.2% of true vacant w/ dustcap</div>
+      </div>
+<div class="cell data-cell" style="background:#abc4e2;color:#0b0b0b" tabindex="0">
+        <span class="count">248</span><span class="pct">28.7%</span>
+        <div class="tooltip">True <strong>Vacant w/ dustcap</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>248</strong> crops &middot; 28.7% of true vacant w/ dustcap</div>
+      </div>
+<div class="cell row-total">864<span class="n-label">support</span></div>
+<div class="cell row-head">True: Vacant no dustcap<span class="n">n = 864</span></div>
+<div class="cell data-cell" style="background:#cbe0fa;color:#0b0b0b" tabindex="0">
+        <span class="count">53</span><span class="pct">6.1%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Occupied</strong><br><strong>53</strong> crops &middot; 6.1% of true vacant no dustcap</div>
+      </div>
+<div class="cell data-cell" style="background:#abc4e2;color:#0b0b0b" tabindex="0">
+        <span class="count">210</span><span class="pct">24.3%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Vacant w/ dustcap</strong><br><strong>210</strong> crops &middot; 24.3% of true vacant no dustcap</div>
+      </div>
+<div class="cell data-cell diag" style="background:#315786;color:#ffffff" tabindex="0">
+        <span class="count">601</span><span class="pct">69.6%</span>
+        <div class="tooltip">True <strong>Vacant no dustcap</strong> &rarr; predicted <strong>Vacant no dustcap</strong><br><strong>601</strong> crops &middot; 69.6% of true vacant no dustcap</div>
+      </div>
+<div class="cell row-total">864<span class="n-label">support</span></div>
+</div></div>
+  <div class="legend"><span>0%</span><span class="ramp"></span><span>100% of row</span><span style="color:var(--muted)">— row-normalized magnitude</span></div>
+  <p class="legend-note">Dominant error mode: vacant subclasses are swapped. True <code>vacant_with_dustcap</code> is predicted as <code>vacant_without_dustcap</code> in 248 crops; true <code>vacant_without_dustcap</code> is predicted as <code>vacant_with_dustcap</code> in 210 crops.</p>
+
+  <h2>Occupancy-only view</h2>
+  <p class="section-note">The two vacant classes are merged to answer the operational question: is the port occupied or available? This is stronger than the three-class result but still shows some unsafe occupied/vacant boundary errors.</p>
+  <div class="axis-row"><span class="axis-label">Predicted &rarr;</span></div>
+<div class="matrix-wrap">
+<div class="matrix binary">
+<div class="cell corner"></div>
+<div class="cell col-head">Occupied</div>
+<div class="cell col-head">Vacant<br>(either kind)</div>
+<div class="cell col-head">Row total</div>
+<div class="cell row-head">True: Occupied<span class="n">n = 864</span></div>
+<div class="cell data-cell diag" style="background:#0d366b;color:#ffffff" tabindex="0">
+        <span class="count">840</span><span class="pct">97.2%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Occupied</strong><br><strong>840</strong> crops &middot; 97.2% of true occupied</div>
+      </div>
+<div class="cell data-cell" style="background:#cde2fb;color:#0b0b0b" tabindex="0">
+        <span class="count">24</span><span class="pct">2.8%</span>
+        <div class="tooltip">True <strong>Occupied</strong> &rarr; predicted <strong>Vacant (either kind)</strong><br><strong>24</strong> crops &middot; 2.8% of true occupied</div>
+      </div>
+<div class="cell row-total">864<span class="n-label">support</span></div>
+<div class="cell row-head">True: Vacant<span class="n">n = 1,728</span></div>
+<div class="cell data-cell" style="background:#cbe0fa;color:#0b0b0b" tabindex="0">
+        <span class="count">88</span><span class="pct">5.1%</span>
+        <div class="tooltip">True <strong>Vacant</strong> &rarr; predicted <strong>Occupied</strong><br><strong>88</strong> crops &middot; 5.1% of true vacant</div>
+      </div>
+<div class="cell data-cell diag" style="background:#0d366b;color:#ffffff" tabindex="0">
+        <span class="count">1,640</span><span class="pct">94.9%</span>
+        <div class="tooltip">True <strong>Vacant</strong> &rarr; predicted <strong>Vacant (either kind)</strong><br><strong>1,640</strong> crops &middot; 94.9% of true vacant</div>
+      </div>
+<div class="cell row-total">1,728<span class="n-label">support</span></div>
+</div></div>
+  <div class="table-wrap"><table><thead><tr><th>Class</th><th class="num">Support</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody>
+    <tr><td>occupied</td><td class="num">864</td><td class="num">0.905</td><td class="num">0.972</td><td class="num">0.938</td></tr><tr><td>vacant (merged)</td><td class="num">1,728</td><td class="num">0.986</td><td class="num">0.949</td><td class="num">0.967</td></tr>
+  </tbody></table></div>
+
+  <h2>Per-class performance</h2>
+  <div class="table-wrap"><table><thead><tr><th>Class</th><th class="num">Support</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody>
+    <tr><td><span class="swatch" style="background:var(--occ)"></span>occupied</td><td class="num">864</td><td class="num">0.905</td><td class="num">0.972</td><td class="num">0.938</td></tr>
+<tr><td><span class="swatch" style="background:var(--dust)"></span>vacant_with_dustcap</td><td class="num">864</td><td class="num">0.730</td><td class="num">0.672</td><td class="num">0.700</td></tr>
+<tr><td><span class="swatch" style="background:var(--nodust)"></span>vacant_without_dustcap</td><td class="num">864</td><td class="num">0.692</td><td class="num">0.696</td><td class="num">0.694</td></tr>
+  </tbody></table></div>
+  <div class="meter-block"><div class="meter-title">Recall by class</div><div class="meter-row"><div class="meter-name">occupied</div><div class="meter-track"><div class="meter-fill" style="width:97.2%;background:var(--occ)"></div></div><div class="meter-val">840/864 &middot; 97.2%</div></div>
+<div class="meter-row"><div class="meter-name">vacant with dustcap</div><div class="meter-track"><div class="meter-fill" style="width:67.2%;background:var(--dust)"></div></div><div class="meter-val">581/864 &middot; 67.2%</div></div>
+<div class="meter-row"><div class="meter-name">vacant without dustcap</div><div class="meter-track"><div class="meter-fill" style="width:69.6%;background:var(--nodust)"></div></div><div class="meter-val">601/864 &middot; 69.6%</div></div></div>
+  <div class="callout warn"><strong>Weak point: dustcap boundary</strong>The model detects occupied ports fairly well, but its evidence for dustcap presence is not stable enough. Most errors occur between <code>vacant_with_dustcap</code> and <code>vacant_without_dustcap</code>, which matches the visual ambiguity introduced by multi-scale/context crops.</div>
+
+  <h2>Training performance</h2>
+  <p class="section-note">YOLOv8n-cls &middot; 224 px &middot; batch 64 &middot; RTX 5090 Laptop GPU &middot; requested 200 epochs &middot; early-stopped after 55 epochs with patience 25 &middot; best checkpoint from epoch 31.</p>
+  <div class="charts">
+    <div class="chart-card"><h3>Loss</h3><p class="sub">Train and validation loss per epoch</p><svg viewBox="0 0 560 300" role="img" aria-label="Training and validation loss over 55 epochs">
+  <line x1="46" y1="266" x2="546" y2="266" class="axis"/>
+  <line x1="314.5" y1="16" x2="314.5" y2="266" class="best"/><text x="319.5" y="28" class="best-label">best epoch (31)</text>
+  <polyline points="46.0,87.0 55.3,131.9 64.5,150.3 73.8,156.0 83.0,172.4 92.3,183.0 101.6,195.1 110.8,201.3 120.1,208.2 129.3,211.6 138.6,215.0 147.9,215.9 157.1,220.8 166.4,222.1 175.6,226.5 184.9,226.3 194.1,228.9 203.4,230.4 212.7,230.2 221.9,232.3 231.2,235.0 240.4,233.3 249.7,234.8 259.0,234.0 268.2,234.1 277.5,236.8 286.7,237.0 296.0,237.2 305.3,240.2 314.5,240.6 323.8,239.5 333.0,240.7 342.3,240.6 351.6,241.1 360.8,241.8 370.1,242.0 379.3,241.7 388.6,240.8 397.9,242.6 407.1,243.3 416.4,243.1 425.6,243.3 434.9,244.4 444.1,244.7 453.4,245.3 462.7,245.7 471.9,244.4 481.2,245.0 490.4,246.2 499.7,244.9 509.0,246.7 518.2,246.6 527.5,246.1 536.7,245.8 546.0,246.7" class="s1"/>
+  <polyline points="46.0,115.9 55.3,110.4 64.5,130.8 73.8,127.6 83.0,138.1 92.3,136.2 101.6,132.9 110.8,91.4 120.1,133.4 129.3,90.0 138.6,111.3 147.9,91.7 157.1,98.5 166.4,93.4 175.6,80.5 184.9,84.6 194.1,70.4 203.4,58.6 212.7,68.5 221.9,85.7 231.2,50.1 240.4,74.0 249.7,73.3 259.0,64.0 268.2,67.9 277.5,85.8 286.7,58.7 296.0,63.6 305.3,39.2 314.5,80.1 323.8,45.5 333.0,69.1 342.3,31.5 351.6,37.5 360.8,29.1 370.1,38.7 379.3,71.0 388.6,48.5 397.9,36.1 407.1,64.6 416.4,34.2 425.6,38.4 434.9,38.3 444.1,41.0 453.4,38.6 462.7,18.4 471.9,38.2 481.2,23.9 490.4,39.3 499.7,18.9 509.0,17.0 518.2,16.0 527.5,29.9 536.7,22.0 546.0,24.0" class="s2"/>
+  <text x="46" y="290" class="tick" text-anchor="middle">1</text><text x="546" y="290" class="tick" text-anchor="middle">55</text>
+  <circle cx="546" cy="246.7" r="4" class="d1"/>
+  <circle cx="546" cy="24.0" r="4" class="d2"/>
+</svg><div class="key"><span class="k1">train loss</span><span class="k2">val loss</span></div></div>
+    <div class="chart-card"><h3>Validation top-1 accuracy</h3><p class="sub">Best checkpoint retained by Ultralytics</p><svg viewBox="0 0 560 300" role="img" aria-label="Validation top-1 accuracy over 55 epochs">
+  <line x1="46" y1="266" x2="546" y2="266" class="axis"/>
+  <line x1="314.5" y1="16" x2="314.5" y2="266" class="best"/>
+  <polyline points="46.0,212.1 55.3,192.8 64.5,152.8 73.8,148.4 83.0,106.0 92.3,104.1 101.6,61.1 110.8,107.4 120.1,69.3 129.3,79.0 138.6,60.2 147.9,97.8 157.1,75.1 166.4,72.2 175.6,55.4 184.9,70.3 194.1,72.2 203.4,95.4 212.7,73.2 221.9,50.1 231.2,79.0 240.4,74.6 249.7,65.5 259.0,61.1 268.2,79.0 277.5,54.9 286.7,73.2 296.0,54.4 305.3,72.2 314.5,41.4 323.8,82.8 333.0,49.6 342.3,85.2 351.6,67.9 360.8,69.8 370.1,67.4 379.3,59.2 388.6,63.6 397.9,69.3 407.1,43.3 416.4,63.6 425.6,57.8 434.9,67.4 444.1,54.4 453.4,52.5 462.7,66.0 471.9,65.0 481.2,74.2 490.4,63.1 499.7,62.6 509.0,65.0 518.2,50.1 527.5,50.1 536.7,68.9 546.0,64.0" class="s1"/>
+  <circle cx="314.5" cy="41.4" r="5" class="d1"/>
+  <text x="322.5" y="33.4" class="dlabel c1">78.0% @ epoch 31</text>
+  <text x="46" y="290" class="tick" text-anchor="middle">1</text><text x="546" y="290" class="tick" text-anchor="middle">55</text>
+</svg></div>
+  </div>
+  <p>Best validation top-1 was <strong>77.97%</strong> at epoch <strong>31</strong>. The final logged validation top-1 at epoch 55 was <strong>76.16%</strong>, while the retained best checkpoint validates at <strong>78.01%</strong>.</p>
+
+  <h2>Thesis and implementation interpretation</h2>
+  <div class="callout good"><strong>What is usable now</strong>This run is valuable as a controlled, balanced baseline for the T01–T12 crop strategy. It documents class balance, training behavior, artifact paths, and the exact confusion pattern for the defense narrative.</div>
+  <p>Recommended next step is not blind deployment. Use this as evidence that the system can learn the three labels, then improve the data/crop strategy for vacant subclass separation: tighter single-port crops, more off-angle dustcap examples, confidence-margin review gates, and validation against real field images.</p>
+
+  <details><summary>Table view — confusion matrix</summary><div class="table-wrap"><table><thead><tr><th>True \ Predicted</th><th class="num">Occupied</th><th class="num">Vacant w/ dustcap</th><th class="num">Vacant no dustcap</th><th class="num">Support</th></tr></thead><tbody>
+    <tr><td>Occupied</td><td class="num">840 (97.2%)</td><td class="num">5 (0.6%)</td><td class="num">19 (2.2%)</td><td class="num">864</td></tr><tr><td>Vacant w/ dustcap</td><td class="num">35 (4.1%)</td><td class="num">581 (67.2%)</td><td class="num">248 (28.7%)</td><td class="num">864</td></tr><tr><td>Vacant no dustcap</td><td class="num">53 (6.1%)</td><td class="num">210 (24.3%)</td><td class="num">601 (69.6%)</td><td class="num">864</td></tr>
+  </tbody></table></div></details>
+
+  <footer>
+    Dataset: <code>datasets/port_status_dataset4_multiscale_context_review_20260707</code><br>
+    Run directory: <code>runs/classify/runs/classify/nap_port_status_cls_dataset4_multiscale_context_200ep_20260707_232401</code><br>
+    Weights: <code>runs/classify/runs/classify/nap_port_status_cls_dataset4_multiscale_context_200ep_20260707_232401/weights/best.pt</code> &middot; SHA-256 prefix: <code>e28a70ef4ad6b78d</code><br>
+    ONNX export: <code>runs/classify/runs/classify/nap_port_status_cls_dataset4_multiscale_context_200ep_20260707_232401/weights/best.onnx</code> &middot; SHA-256 prefix: <code>ea55de72befbc150</code><br>
+    Source workbook explanation: <code>NAP_PORT_CONFIGURATION_FOR_DATASET_CREATION_T01_T12_EXPLANATION.md</code>
+  </footer>
+</div>

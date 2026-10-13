@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Tools and Web Applications Inventory</title>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.55; max-width: 1100px; margin: 32px auto; padding: 0 20px; color: #1f2933; }
+    h1, h2, h3 { color: #12355b; }
+    h1 { border-bottom: 3px solid #12355b; padding-bottom: 10px; }
+    h2 { border-bottom: 1px solid #d7dde5; padding-bottom: 6px; margin-top: 34px; }
+    code { background: #f3f5f7; padding: 2px 5px; border-radius: 4px; }
+    pre { background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: 8px; overflow-x: auto; }
+    pre code { background: transparent; color: inherit; padding: 0; }
+    ul { margin-top: 4px; }
+    li { margin: 4px 0; }
+    hr { border: none; border-top: 1px solid #d7dde5; margin: 24px 0; }
+    a { color: #0969da; }
+  </style>
+</head>
+<body>
+<h1 id="project-tools-and-web-applications-inventory">Project Tools and Web Applications Inventory</h1>
+<p><strong>Thesis / Project:</strong> Identification of Physical Port in Passive Optical Network (PON) with Geometry-Aware Vision AI  </p>
+<p><strong>Primary repositories:</strong></p>
+<ul>
+<li>Backend / CV pipeline: <code>/home/lazypandabear/vscode/v3_thesis_pon_port_identifier</code></li>
+<li>Mobile app: <code>/home/lazypandabear/vscode/nap_audit_mobile</code></li>
+</ul>
+<p><strong>Generated:</strong> 2026-07-09 16:16:50 CST  </p>
+<p><strong>Prepared for:</strong> Sir Master Chief Dennis Garcia  </p>
+<hr>
+<h2 id="1-purpose-of-this-document">1. Purpose of This Document</h2>
+<p>This document inventories the tools, scripts, web applications, mobile application, backend services, dataset utilities, and model utilities used in the PON/NAP thesis project. It is intended for:</p>
+<ul>
+<li>thesis manuscript appendices or system documentation;</li>
+<li>adviser/panel explanation of implementation artifacts;</li>
+<li>future continuation by another developer or research assistant;</li>
+<li>deployment and testing reference.</li>
+</ul>
+<p>The project is an applied IT/computer-vision system that combines image acquisition, four-point NAP side-face localization, geometry-aware 24-port ROI reconstruction, port-status classification, NIMS/inventory comparison, provisioning workflow support, and mobile audit reporting.</p>
+<hr>
+<h2 id="2-high-level-system-toolchain">2. High-Level System Toolchain</h2>
+<h3 id="2-1-programming-and-runtime-tools">2.1 Programming and Runtime Tools</h3>
+<ul>
+<li><strong>Python 3.11 / 3.x</strong> — main backend, computer-vision, dataset generation, training, evaluation, reporting, and local service runtime.</li>
+<li><strong>Flutter / Dart</strong> — Android mobile application for field capture, NAP audit, provisioning workflow, report generation, and user interaction.</li>
+<li><strong>Bash / PowerShell</strong> — service launchers, Android USB bridge helpers, WSL-to-Windows networking fixes, training resume helpers, and tunneling utilities.</li>
+<li><strong>SQLite</strong> — local NIMS/provisioning prototype database used by the backend microservices.</li>
+</ul>
+<h3 id="2-2-machine-learning-and-computer-vision-tools">2.2 Machine Learning and Computer-Vision Tools</h3>
+<ul>
+<li><strong>Ultralytics YOLO (<code>ultralytics==8.4.56</code>)</strong> — used for model training and inference, including pose/four-point localization and classification/detection experiments.</li>
+<li><strong>PyTorch / TorchVision</strong> — model runtime dependency for YOLO training/inference.</li>
+<li><strong>OpenCV (<code>opencv-python</code>)</strong> — image processing, geometry, crop generation, overlays, and dataset preparation.</li>
+<li><strong>NumPy</strong> — numeric geometry and image-coordinate computation.</li>
+<li><strong>Pillow</strong> — image file handling, conversion, and generation of visual artifacts.</li>
+<li><strong>Matplotlib</strong> — notebook/debug visualization support.</li>
+</ul>
+<h3 id="2-3-web-api-tools">2.3 Web / API Tools</h3>
+<ul>
+<li><strong>Starlette</strong> — lightweight API framework used for the mobile audit API, NIMS service, and provisioning service.</li>
+<li><strong>Uvicorn</strong> — ASGI server for running Starlette services locally.</li>
+<li><strong>Streamlit</strong> — development webapps for labeling, validation, and full audit testing.</li>
+<li><strong>Python standard-library HTTP server</strong> — used by the manual four-point port target calibration webapp to avoid extra dependencies.</li>
+<li><strong>Cloudflared + tmux</strong> — optional public quick tunnels for exposing local backend services.</li>
+</ul>
+<h3 id="2-4-dataset-and-annotation-tools">2.4 Dataset and Annotation Tools</h3>
+<ul>
+<li><strong>CVAT</strong> — annotation workflow target/source for four-point <code>nap_face</code>, port polygons, traditional detection boxes, and dataset validation packages.</li>
+<li><strong>YOLO dataset format</strong> — training layout for pose, detection, and classification datasets.</li>
+<li><strong>Custom dataset scripts</strong> — conversion, crop generation, CVAT XML generation, validation labels, feedback-loop dataset creation, and baseline comparison.</li>
+</ul>
+<h3 id="2-5-thesis-deliverable-tools">2.5 Thesis Deliverable Tools</h3>
+<ul>
+<li><strong>python-docx</strong> — DOCX generation and thesis chapter automation.</li>
+<li><strong>ReportLab / PDF-generation workflow</strong> through project scripts — fillable TTF survey form generation.</li>
+<li><strong>Markdown / HTML</strong> — documentation, validation reports, methodology notes, and project handoff documents.</li>
+</ul>
+<hr>
+<h2 id="3-mobile-application">3. Mobile Application</h2>
+<h3 id="3-1-nap-audit-mobile-app">3.1 NAP Audit Mobile App</h3>
+<ul>
+<li><strong>Repository:</strong> <code>/home/lazypandabear/vscode/nap_audit_mobile</code></li>
+<li><strong>Main file:</strong> <code>lib/main.dart</code></li>
+<li><strong>Project type:</strong> Flutter mobile app</li>
+<li><strong>Purpose:</strong> Field-facing application for NAP/PON image capture, AI-assisted audit, provisioning support, and report export.</li>
+</ul>
+<p><strong>Core functions:</strong></p>
+<ul>
+<li>Capture or upload NAP images from a phone.</li>
+<li>Submit images to the geometry-aware audit API.</li>
+<li>Display generated port count, status counts, confidence, and ordered port predictions.</li>
+<li>Display annotated overlay and guide images.</li>
+<li>Support zoom/review of audit images.</li>
+<li>Support manual review/correction workflow for AI predictions.</li>
+<li>Compare AI-observed status with NIMS/inventory records.</li>
+<li>Export JSON, CSV, and PDF evidence.</li>
+<li>Support provisioning job-order workflow separately from NAP audit QA workflow.</li>
+</ul>
+<p><strong>Important design separation:</strong></p>
+<ul>
+<li><strong>Provisioning</strong> is job-order-driven and supports installation/assignment/closure.</li>
+<li><strong>NAP Audit</strong> is QA/data-cleanup driven and supports validation of port status and inventory alignment.</li>
+</ul>
+<p><strong>Key dependencies from <code>pubspec.yaml</code>:</strong></p>
+<ul>
+<li><code>camera</code> — camera capture.</li>
+<li><code>image_picker</code> — gallery/multi-image upload.</li>
+<li><code>http</code> — API communication.</li>
+<li><code>mobile_scanner</code> — QR scanning support.</li>
+<li><code>permission_handler</code> — runtime permissions.</li>
+<li><code>geolocator</code> — optional location evidence.</li>
+<li><code>pdf</code> — PDF report generation.</li>
+<li><code>share_plus</code> — sharing/export.</li>
+<li><code>image</code>, <code>path_provider</code>, <code>path</code>, <code>uuid</code>, <code>intl</code> — local processing, file handling, IDs, and formatting.</li>
+</ul>
+<p><strong>Related documents:</strong></p>
+<ul>
+<li><code>README.md</code></li>
+<li><code>NAP_AUDIT_MOBILE_APP_WORKFLOW.md</code></li>
+<li><code>GEOMETRY_AWARE_MOBILE_TESTING.md</code></li>
+</ul>
+<hr>
+<h2 id="4-backend-services-and-apis">4. Backend Services and APIs</h2>
+<h3 id="4-1-geometry-aware-mobile-audit-api">4.1 Geometry-Aware Mobile Audit API</h3>
+<ul>
+<li><strong>File:</strong> <code>mobile_audit_api.py</code></li>
+<li><strong>Default port:</strong> <code>8008</code></li>
+<li><strong>Framework:</strong> Starlette/Uvicorn</li>
+<li><strong>Purpose:</strong> Backend API used by the mobile app for NAP image audit.</li>
+</ul>
+<p><strong>Observed routes:</strong></p>
+<ul>
+<li><code>GET /health</code> — service health check.</li>
+<li><code>POST /audit</code> — upload NAP image and return audit results.</li>
+<li><code>POST /provisioning/validate</code> — validation endpoint used in the provisioning workflow.</li>
+</ul>
+<p><strong>Responsibilities:</strong></p>
+<ul>
+<li>Accept mobile image upload.</li>
+<li>Run geometry-aware NAP/PON audit pipeline.</li>
+<li>Return port predictions, overlay/guidance images, NIMS comparison fields, and calibration metadata.</li>
+<li>Provide results consumable by the Flutter app.</li>
+</ul>
+<p><strong>Typical run command:</strong></p>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+python -m uvicorn mobile_audit_api:app --host 0.0.0.0 --port 8008</code></pre>
+<h3 id="4-2-provisioning-job-order-api">4.2 Provisioning Job-Order API</h3>
+<ul>
+<li><strong>File:</strong> <code>services/provisioning_service/app.py</code></li>
+<li><strong>Default port:</strong> <code>8010</code></li>
+<li><strong>Framework:</strong> Starlette/Uvicorn</li>
+<li><strong>Purpose:</strong> Local job-order/provisioning prototype service.</li>
+</ul>
+<p><strong>Observed routes:</strong></p>
+<ul>
+<li><code>GET /</code> — simple browser UI.</li>
+<li><code>GET /health</code> — service health check.</li>
+<li><code>GET /jobs</code> — list job orders.</li>
+<li><code>POST /jobs</code> — create job order.</li>
+<li><code>GET /jobs/{job_id}</code> — retrieve job order.</li>
+<li><code>PUT /jobs/{job_id}</code> — update job order.</li>
+<li><code>DELETE /jobs/{job_id}</code> — delete job order.</li>
+<li><code>POST /jobs/{job_id}/complete</code> — complete job order.</li>
+<li><code>GET /recommend</code> — recommend an available port.</li>
+<li><code>POST /assign</code> — assign a NIMS/provisioning port.</li>
+</ul>
+<p><strong>Thesis role:</strong> Demonstrates operational integration of the AI audit system with a provisioning workflow while keeping provisioning separate from audit QA.</p>
+<h3 id="4-3-nims-crud-admin-api">4.3 NIMS CRUD/Admin API</h3>
+<ul>
+<li><strong>File:</strong> <code>services/nims_service/app.py</code></li>
+<li><strong>Default port:</strong> <code>8011</code></li>
+<li><strong>Framework:</strong> Starlette/Uvicorn</li>
+<li><strong>Purpose:</strong> Local NIMS-like CRUD/admin service for prototype inventory records.</li>
+</ul>
+<p><strong>Observed routes:</strong></p>
+<ul>
+<li><code>GET /</code> — simple browser UI.</li>
+<li><code>GET /health</code> — service health check.</li>
+<li><code>GET /ports</code> — list/query ports.</li>
+<li><code>POST /ports</code> / <code>PUT /ports</code> — create or update port records.</li>
+<li><code>POST /ports/bulk-container</code> — bulk container/port setup.</li>
+<li><code>GET /ports/{nap_container:path}/{port_label}</code> — retrieve a specific port.</li>
+<li><code>DELETE /ports/{nap_container:path}/{port_label}</code> — delete a specific port.</li>
+</ul>
+<p><strong>Shared database helper:</strong> <code>services/shared/nims_db.py</code></p>
+<p><strong>Thesis role:</strong> Provides simulated inventory/NIMS records for audit agreement and discrepancy analysis.</p>
+<h3 id="4-4-all-backend-launcher">4.4 All-Backend Launcher</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/run_all_backend_services.sh</code></li>
+<li><strong>Purpose:</strong> Runs all three local backend services together.</li>
+</ul>
+<p><strong>Services launched:</strong></p>
+<ul>
+<li>Geometry/audit API on <code>8008</code>.</li>
+<li>Provisioning workflow API on <code>8010</code>.</li>
+<li>NIMS CRUD/admin service on <code>8011</code>.</li>
+</ul>
+<p><strong>Typical command:</strong></p>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+./scripts/run_all_backend_services.sh</code></pre>
+<p><strong>Optional environment variables:</strong></p>
+<ul>
+<li><code>HOST</code></li>
+<li><code>AUDIT_PORT</code></li>
+<li><code>PROVISIONING_PORT</code></li>
+<li><code>NIMS_PORT</code></li>
+<li><code>PYTHON</code></li>
+<li><code>NIMS_DB_PATH</code></li>
+<li><code>LOG_DIR</code></li>
+</ul>
+<hr>
+<h2 id="5-web-applications-and-interactive-tools">5. Web Applications and Interactive Tools</h2>
+<h3 id="5-1-full-audit-webapp">5.1 Full Audit Webapp</h3>
+<ul>
+<li><strong>File:</strong> <code>app/full_audit_webapp.py</code></li>
+<li><strong>Framework:</strong> Streamlit</li>
+<li><strong>Purpose:</strong> Browser-based full NAP/PON audit testing with uploaded YOLO models/images.</li>
+</ul>
+<p><strong>Use in thesis:</strong></p>
+<ul>
+<li>Tests end-to-end audit behavior outside the mobile app.</li>
+<li>Allows controlled experiments with uploaded models and images.</li>
+<li>Supports debugging of the full audit pipeline before mobile integration.</li>
+</ul>
+<h3 id="5-2-manual-port-target-mobile-offset-calibrator">5.2 Manual Port Target / Mobile Offset Calibrator</h3>
+<ul>
+<li><strong>File:</strong> <code>app/manual_port_target_webapp.py</code></li>
+<li><strong>Framework:</strong> Python standard-library HTTP server + browser canvas</li>
+<li><strong>Default port:</strong> <code>8765</code></li>
+<li><strong>Purpose:</strong> Manual four-point NAP target calibration and mobile guide-offset tuning.</li>
+</ul>
+<p><strong>Core functions:</strong></p>
+<ul>
+<li>Load a NAP image locally in the browser.</li>
+<li>Click four side-face points in order: <code>TR → BR → BL → TL</code>.</li>
+<li>Select target port via radio buttons.</li>
+<li>Draw mobile-style red arrow and transparent yellow target circle.</li>
+<li>Drag the arrow start point.</li>
+<li>Display the resulting guide offset as port-width/height multipliers.</li>
+<li>Export/copy JSON calibration values.</li>
+</ul>
+<p><strong>Typical command:</strong></p>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+python3 app/manual_port_target_webapp.py --host 127.0.0.1 --port 8765</code></pre>
+<p><strong>Thesis role:</strong> Supports calibration of mobile guide overlays and demonstrates human-in-the-loop geometric correction.</p>
+<h3 id="5-3-crop-labeling-app">5.3 Crop Labeling App</h3>
+<ul>
+<li><strong>File:</strong> <code>app/label_crops_app.py</code></li>
+<li><strong>Framework:</strong> Streamlit + streamlit-drawable-canvas</li>
+<li><strong>Purpose:</strong> Manual crop labeling/review app for port-status datasets.</li>
+</ul>
+<p><strong>Thesis role:</strong> Supports dataset cleaning, label correction, and creation of improved training data for the port-status classifier.</p>
+<h3 id="5-4-pose-keypoint-validation-tool">5.4 Pose Keypoint Validation Tool</h3>
+<ul>
+<li><strong>File:</strong> <code>app/validate_pose_keypoints.py</code></li>
+<li><strong>Framework:</strong> Streamlit/CLI-style validation utility</li>
+<li><strong>Purpose:</strong> Validate and optionally refine NAP side-face four-point localization.</li>
+</ul>
+<p><strong>Thesis role:</strong> Helps verify the first stage of the geometry-aware pipeline: side-face reference-point localization.</p>
+<h3 id="5-5-nap-grid-axes-overlay-tool">5.5 NAP Grid / Axes / Overlay Tool</h3>
+<ul>
+<li><strong>File:</strong> <code>app/nap_grid_axes.py</code></li>
+<li><strong>Purpose:</strong> Core geometry, pose projection, grid/axis reconstruction, overlay, and guidance logic.</li>
+</ul>
+<p><strong>Thesis role:</strong> Central implementation file for converting side-face geometry into ordered 24-port ROI predictions and visual overlays.</p>
+<h3 id="5-6-pose-and-port-debug-app-notebook">5.6 Pose and Port Debug App / Notebook</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>app/nap_pose_and_ports.py</code></p>
+<p>  - <code>app/nap_pose_and_ports_debug.ipynb</code></p>
+<ul>
+<li><strong>Purpose:</strong> Debugging and visual validation of pose, side-face localization, and port layout reconstruction.</li>
+</ul>
+<h3 id="5-7-blender-geometry-tools">5.7 Blender Geometry Tools</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>app/blender.py</code></p>
+<p>  - <code>app/blender_import_json.py</code></p>
+<ul>
+<li><strong>Runtime:</strong> Blender Python (<code>bpy</code>, <code>bmesh</code>, <code>mathutils</code>)</li>
+<li><strong>Purpose:</strong> NAP 3D geometry construction/import for physical-model visualization.</li>
+</ul>
+<p><strong>Thesis role:</strong> Supports explanation and visualization of the physical NAP geometry underlying the geometry-aware method.</p>
+<hr>
+<h2 id="6-main-audit-and-geometry-pipeline-tools">6. Main Audit and Geometry Pipeline Tools</h2>
+<h3 id="6-1-full-audit-cli">6.1 Full Audit CLI</h3>
+<ul>
+<li><strong>File:</strong> <code>run_full_audit.py</code></li>
+<li><strong>Purpose:</strong> End-to-end geometry-aware NAP/PON audit from image to overlay/JSON output.</li>
+</ul>
+<p><strong>Observed CLI options:</strong></p>
+<ul>
+<li><code>--image</code> — input NAP image.</li>
+<li><code>--db</code> — SQLite/NIMS database path.</li>
+<li><code>--nap_code</code> — target NAP container/code.</li>
+<li><code>--out</code> — output annotated image path.</li>
+<li><code>--json</code> — output JSON report path.</li>
+<li><code>--pose_model</code> — four-point localization model.</li>
+<li><code>--port_detector_model</code> — optional/traditional detector model.</li>
+<li><code>--cls_model</code> — port-status classifier model.</li>
+<li><code>--calib</code> — camera calibration file.</li>
+</ul>
+<p><strong>Thesis role:</strong> Primary command-line evidence generator for audit results, overlays, and JSON outputs.</p>
+<h3 id="6-2-batch-audit-runner">6.2 Batch Audit Runner</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/run_audit_on_test_set.py</code></li>
+<li><strong>Purpose:</strong> Batch-run <code>run_full_audit.py</code> over test images.</li>
+</ul>
+<p><strong>Thesis role:</strong> Produces repeatable end-to-end outputs for review, error analysis, and Chapter 4 evidence.</p>
+<h3 id="6-3-geometry-vs-traditional-comparison">6.3 Geometry vs Traditional Comparison</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/compare_geometry_vs_traditional.py</code></li>
+<li><strong>Purpose:</strong> Visual comparison between geometry-aware port reconstruction and traditional detection.</li>
+</ul>
+<p><strong>Thesis role:</strong> Supports baseline comparison between the proposed geometry-aware approach and direct/traditional detection.</p>
+<h3 id="6-4-four-point-and-port-status-test">6.4 Four-Point and Port Status Test</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/test_fourpoint_and_port_status.py</code></li>
+<li><strong>Purpose:</strong> CLI test for four-point pose detector and port-status classifier.</li>
+</ul>
+<h3 id="6-5-port-guidance-four-point-test">6.5 Port Guidance Four-Point Test</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/test_port_guidance_fourpoint.py</code></li>
+<li><strong>Purpose:</strong> Tests port-guidance geometry using ground-truth four-point labels.</li>
+</ul>
+<hr>
+<h2 id="7-dataset-generation-and-annotation-utilities">7. Dataset Generation and Annotation Utilities</h2>
+<h3 id="7-1-yolo-dataset-preparation">7.1 YOLO Dataset Preparation</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/prepare_v3_yolo_datasets.py</code></li>
+<li><strong>Purpose:</strong> Prepare YOLO datasets from V3 CVAT ZIP exports.</li>
+<li><strong>Thesis role:</strong> Converts annotation exports into training-ready YOLO datasets.</li>
+</ul>
+<h3 id="7-2-image-conversion-and-cvat-image-copying">7.2 Image Conversion and CVAT Image Copying</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/convert_images_to_jpg.py</code></p>
+<p>  - <code>scripts/copy_cvat_zip_images.py</code></p>
+<p>  - <code>scripts/copy_cvat_zip_images_for_traditional_validation_v3.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Normalize images and stage CVAT ZIP images into dataset folders.</li>
+</ul>
+<h3 id="7-3-traditional-detection-cvat-generators">7.3 Traditional Detection CVAT Generators</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/generate_traditional_cvat_annotations.py</code></p>
+<p>  - <code>scripts/generate_dataset3_traditional_cvat.py</code></p>
+<p>  - <code>scripts/generate_dataset3_traditional_polygon_cvat.py</code></p>
+<p>  - <code>scripts/generate_dataset3_traditional_roi_boxes_cvat.py</code></p>
+<p>  - <code>scripts/generate_dataset3_traditional_roi_boxes_2d_cvat.py</code></p>
+<p>  - <code>scripts/generate_dataset3_traditional_audit_roi_polygons_cvat.py</code></p>
+<p>  - <code>scripts/create_traditional_validation_dataset_from_four_point_zip.py</code></p>
+<p>  - <code>scripts/create_traditional_validation_dataset_v3.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Generate CVAT-compatible annotations for traditional/direct detection and audit ROI validation datasets.</li>
+</ul>
+<p><strong>Thesis role:</strong> Provides baseline/traditional detection datasets and validation artifacts.</p>
+<h3 id="7-4-port-status-crop-dataset-builders">7.4 Port-Status Crop Dataset Builders</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/build_port_status_crops_v2.py</code></p>
+<p>  - <code>scripts/create_port_status_crops_from_audit_roi_polygons.py</code></p>
+<p>  - <code>scripts/build_balanced_port_status_dataset.py</code></p>
+<p>  - <code>scripts/build_gt_plus_predicted_geometry_status_dataset.py</code></p>
+<p>  - <code>scripts/build_feedback_loop_dataset.py</code></p>
+<p>  - <code>scripts/build_feedback_loop_1000_500_500_lowered_vwd.py</code></p>
+<p>  - <code>scripts/build_dataset5_two_stage_port_status.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Create classification crop datasets from geometry-derived ROIs, ground-truth polygons, predicted geometry, and feedback-loop data.</li>
+</ul>
+<p><strong>Thesis role:</strong> Supports classifier training for <code>occupied</code>, <code>vacant_with_dustcap</code>, and <code>vacant_without_dustcap</code> port-status recognition.</p>
+<h3 id="7-5-validation-label-and-pipeline-regeneration-tools">7.5 Validation Label and Pipeline Regeneration Tools</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/create_port_status_validation_labels.py</code></p>
+<p>  - <code>scripts/execute_regenerated_status_pipeline.py</code></p>
+<p>  - <code>app/prepare_blur_filtered_dataset.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Generate validation labels, rebuild status pipeline outputs, and filter image datasets based on blur/quality.</li>
+</ul>
+<hr>
+<h2 id="8-training-and-model-evaluation-utilities">8. Training and Model Evaluation Utilities</h2>
+<h3 id="8-1-four-point-pose-traditional-model-training">8.1 Four-Point Pose / Traditional Model Training</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/train_validate_compare_v3_models.py</code></li>
+<li><strong>Purpose:</strong> Train and validate V3 four-point pose and traditional detection models.</li>
+</ul>
+<h3 id="8-2-port-status-classifier-training">8.2 Port-Status Classifier Training</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/train_balanced_port_status_cls.py</code></p>
+<p>  - <code>scripts/train_dataset5_two_stage_cls.py</code></p>
+<p>  - <code>scripts/safe_resume_port_status_training.sh</code></p>
+<ul>
+<li><strong>Purpose:</strong> Train/resume YOLO classification models for NAP port status.</li>
+</ul>
+<h3 id="8-3-evaluation-and-smoke-testing">8.3 Evaluation and Smoke Testing</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/evaluate_dataset5_two_stage_pipeline.py</code></p>
+<p>  - <code>scripts/predict_single_port_status.py</code></p>
+<p>  - <code>scripts/test_fourpoint_and_port_status.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Evaluate classifier pipelines and test single-image/single-crop predictions.</li>
+</ul>
+<hr>
+<h2 id="9-networking-mobile-connectivity-and-tunneling-utilities">9. Networking, Mobile Connectivity, and Tunneling Utilities</h2>
+<h3 id="9-1-android-usb-reverse-bridge">9.1 Android USB Reverse Bridge</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/mobile_api_usb_bridge.sh</code></li>
+<li><strong>Purpose:</strong> Creates an <code>adb reverse</code> tunnel so a USB-connected Android phone can access the local geometry API.</li>
+</ul>
+<p><strong>Typical app URL after bridge:</strong></p>
+<pre><code>http://127.0.0.1:8008</code></pre>
+<h3 id="9-2-windows-wsl-mobile-api-network-fix">9.2 Windows/WSL Mobile API Network Fix</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/fix_mobile_api_windows_network.ps1</code></li>
+<li><strong>Purpose:</strong> Windows PowerShell helper for portproxy/firewall setup so a phone can reach a WSL-hosted API through the Windows LAN IP.</li>
+</ul>
+<h3 id="9-3-cloudflared-tunnel-launcher">9.3 Cloudflared Tunnel Launcher</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/start_cloudflared_tmux_tunnels.sh</code></li>
+<li><strong>Purpose:</strong> Starts cloudflared quick tunnels in tmux for ports <code>8008</code>, <code>8010</code>, and <code>8011</code>.</li>
+</ul>
+<p><strong>Thesis role:</strong> Supports remote/phone testing when LAN/WSL networking is difficult.</p>
+<hr>
+<h2 id="10-thesis-writing-survey-and-documentation-utilities">10. Thesis Writing, Survey, and Documentation Utilities</h2>
+<h3 id="10-1-chapter-3-docx-generator-and-updaters">10.1 Chapter 3 DOCX Generator and Updaters</h3>
+<ul>
+<li><strong>Files:</strong></li>
+</ul>
+<p>  - <code>scripts/create_chapter3_docx.py</code></p>
+<p>  - <code>scripts/update_chapter3_known_details.py</code></p>
+<p>  - <code>scripts/update_chapter3_known_details_v2.py</code></p>
+<p>  - <code>scripts/update_chapter3_baseline_comparison.py</code></p>
+<ul>
+<li><strong>Purpose:</strong> Generate and update methodology/chapter documentation.</li>
+</ul>
+<h3 id="10-2-chapter-4-builder">10.2 Chapter 4 Builder</h3>
+<ul>
+<li><strong>File:</strong> <code>tools/build_chapter4_with_survey.py</code></li>
+<li><strong>Purpose:</strong> Build Chapter 4 content from experimental artifacts and survey results.</li>
+</ul>
+<h3 id="10-3-ttf-survey-form-generator">10.3 TTF Survey Form Generator</h3>
+<ul>
+<li><strong>File:</strong> <code>scripts/create_ttf_survey_form_pdf.py</code></li>
+<li><strong>Output:</strong> <code>docs/TTF_Survey_Form_NAP_Port_Audit_App_v2.pdf</code></li>
+<li><strong>Purpose:</strong> Generate the fillable Task-Technology Fit survey form for mobile app evaluation.</li>
+</ul>
+<h3 id="10-4-existing-project-documentation">10.4 Existing Project Documentation</h3>
+<p>Important documentation already present in the backend repository includes:</p>
+<ul>
+<li><code>docs/GEOMETRY_AWARE_ROI_PIPELINE_LESSONS_LEARNED.md</code></li>
+<li><code>docs/PORT_ROI_CONSTRUCTION_AND_LABELING.md</code></li>
+<li><code>docs/RETRAIN_ROI.md</code></li>
+<li><code>docs/MIGRATION_NOTES_v2_to_v3.md</code></li>
+<li><code>docs/LABEL_CROPS_APP_GUIDE.md</code></li>
+<li><code>docs/DATASET6_SINGLE_IMAGE_AND_MOBILE_READINESS.md</code></li>
+<li><code>docs/FEEDBACK_LOOP_PORT_STATUS_DB_20260708.md</code></li>
+<li><code>docs/METHODOLOGY_PREDICTED_GEOMETRY_DOMAIN_ADAPTATION.md</code></li>
+<li><code>docs/METHODOLOGY_WHAT_WORKS_AND_MULTI_TAKE_AUDIT_NOTES_20260708.md</code></li>
+</ul>
+<hr>
+<h2 id="11-dataset-and-model-artifacts">11. Dataset and Model Artifacts</h2>
+<h3 id="11-1-key-dataset-areas">11.1 Key Dataset Areas</h3>
+<ul>
+<li><code>dataset/</code> — canonical source data and quality outputs, including four-point annotation exports and image quality lists.</li>
+<li><code>training/</code> — YOLO pose training data and dataset YAML files.</li>
+<li><code>datasets/</code> — generated classification/detection datasets, feedback-loop datasets, and staged experiments.</li>
+<li><code>outputs/</code> — generated audit, webapp, and experimental outputs.</li>
+<li><code>runs/</code> — YOLO training/validation runs.</li>
+<li><code>artifacts/</code> — archived model/image handoff packages.</li>
+</ul>
+<h3 id="11-2-model-types-in-the-project">11.2 Model Types in the Project</h3>
+<ul>
+<li><strong>Four-point pose/localization model</strong> — localizes the NAP side-face reference points.</li>
+<li><strong>Traditional/direct detector model</strong> — baseline detector for comparison against geometry-aware reconstruction.</li>
+<li><strong>Port-status classifier model</strong> — classifies cropped/ROI port images into thesis status categories.</li>
+<li><strong>Two-stage classifier experiments</strong> — experimental classifier workflows for occupancy and dustcap-focused decisions.</li>
+</ul>
+<hr>
+<h2 id="12-suggested-thesis-appendix-placement">12. Suggested Thesis Appendix Placement</h2>
+<p>This inventory can be used as:</p>
+<ul>
+<li><strong>Appendix A:</strong> System Implementation Tools and Software Environment.</li>
+<li><strong>Appendix B:</strong> Dataset Generation and Annotation Utilities.</li>
+<li><strong>Appendix C:</strong> Backend API and Mobile Application Components.</li>
+<li><strong>Appendix D:</strong> Model Training and Evaluation Scripts.</li>
+</ul>
+<p>For the main manuscript, avoid listing every script in Chapter 3. Instead, summarize only the functional groups: mobile app, audit API, geometry-aware pipeline, NIMS/provisioning services, dataset preparation utilities, and model training/evaluation tools.</p>
+<hr>
+<h2 id="13-quick-start-reference">13. Quick Start Reference</h2>
+<h3 id="start-backend-services">Start backend services</h3>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+./scripts/run_all_backend_services.sh</code></pre>
+<h3 id="start-audit-api-only">Start audit API only</h3>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+python -m uvicorn mobile_audit_api:app --host 0.0.0.0 --port 8008</code></pre>
+<h3 id="run-full-audit-cli">Run full audit CLI</h3>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+python run_full_audit.py \
+  --image data/nap_image/from_this_nap.jpg \
+  --db test_nims.db \
+  --nap_code &quot;ACC001 LP1 NP1&quot; \
+  --out audit.jpg \
+  --json audit.json</code></pre>
+<h3 id="start-manual-calibration-webapp">Start manual calibration webapp</h3>
+<pre><code>cd /home/lazypandabear/vscode/v3_thesis_pon_port_identifier
+python3 app/manual_port_target_webapp.py --host 127.0.0.1 --port 8765</code></pre>
+<h3 id="run-flutter-checks">Run Flutter checks</h3>
+<pre><code>cd /home/lazypandabear/vscode/nap_audit_mobile
+dart format lib/main.dart test/session_model_test.dart test/widget_test.dart
+flutter analyze
+flutter test</code></pre>
+<hr>
+<h2 id="14-notes-and-limitations">14. Notes and Limitations</h2>
+<ul>
+<li>Some scripts are experimental or historical and should be validated before use in final thesis reporting.</li>
+<li>Generated datasets, outputs, and YOLO runs may be large and are not fully enumerated in this document.</li>
+<li>NIMS/provisioning services are local prototype services for thesis demonstration and should not be described as production OSS/BSS integration unless production integration is actually implemented and validated.</li>
+<li>NIMS agreement should be interpreted as audit agreement/discrepancy analysis, not pure AI accuracy, because mismatches can come from inventory error, image ambiguity, geometry error, or classifier error.</li>
+</ul>
+</body>
+</html>

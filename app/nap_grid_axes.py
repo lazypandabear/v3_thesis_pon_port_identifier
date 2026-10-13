@@ -296,18 +296,41 @@ def undistort(img: np.ndarray, K: np.ndarray, dist: np.ndarray) -> np.ndarray:
     map1, map2 = cv.initUndistortRectifyMap(K, dist, None, newK, (w,h), cv.CV_16SC2)
     return cv.remap(img, map1, map2, cv.INTER_LINEAR)
 
-def side_plane_corners_mm(rows:int) -> np.ndarray:
+# The annotated/predicted side-face quad nominally spans exactly the 12 port
+# rows, but hand-clicked (and pose-predicted) bottom corners carry noise.
+# Measured over all 60 validation images by fitting the projected grid to
+# direct-detector port boxes (see session notes / test_port_guidance_fourpoint):
+# implied bottom margin median = +0.8mm, per-image spread roughly -1.5..+2.6mm
+# (45/60 validation images, detector-anchored rank pairing). The annotated quad
+# therefore spans the port rows almost exactly; the constant corrects the small
+# systematic part and runtime detector-anchored refinement in run_full_audit.py
+# absorbs the per-image noise.
+SIDE_TOP_MARGIN_MM = 0.0
+SIDE_BOTTOM_MARGIN_MM = 1.0
+
+def side_plane_corners_mm(
+    rows: int,
+    top_margin_mm: float | None = None,
+    bottom_margin_mm: float | None = None,
+) -> np.ndarray:
     """
     SIDE face (right stack). World axes:
       Y: down, Z: left across side width, X: out of the side plane.
     Plane is X=0. Order: TR, BR, BL, TL.
+
+    The returned corners are the annotated side-face quad's corners in the
+    port-grid frame (row 0 top edge at y=0): the quad top sits top_margin_mm
+    above the first port row and the quad bottom sits bottom_margin_mm below
+    the last port row.
     """
+    tm = SIDE_TOP_MARGIN_MM if top_margin_mm is None else top_margin_mm
+    bm = SIDE_BOTTOM_MARGIN_MM if bottom_margin_mm is None else bottom_margin_mm
     H_tot = rows*PORT_HT_MM + (rows-1)*V_GAP_MM
     W_side = PORT_DEPTH_MM
-    TR = (0.0, 0.0,     0.0)
-    BR = (0.0, H_tot,   0.0)
-    BL = (0.0, H_tot,   W_side)
-    TL = (0.0, 0.0,     W_side)
+    TR = (0.0, -tm,          0.0)
+    BR = (0.0, H_tot + bm,   0.0)
+    BL = (0.0, H_tot + bm,   W_side)
+    TL = (0.0, -tm,          W_side)
     return np.array([TR, BR, BL, TL], dtype=np.float64)
 
 def _solve_pnp(obj3d: np.ndarray, img2d: np.ndarray, K: np.ndarray, dist: np.ndarray):

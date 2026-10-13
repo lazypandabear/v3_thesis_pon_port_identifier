@@ -1,0 +1,39 @@
+{
+  "dataset_name": "feedback_loop_port_status_db_1000_500_500_exact_80_20_20260708",
+  "source_dataset": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/feedback_loop_port_status_db_1000_500_500_lowered_vwd_20260708",
+  "split_policy": "exact per-image 80/20 class split requested by user; source_id grouping not enforced in this exact split",
+  "target_split": {
+    "occupied": {
+      "train": 800,
+      "val": 200
+    },
+    "vacant_with_dustcap": {
+      "train": 400,
+      "val": 100
+    },
+    "vacant_without_dustcap": {
+      "train": 400,
+      "val": 100
+    }
+  },
+  "selected_total": 2000,
+  "selected_by_class": {
+    "occupied": 1000,
+    "vacant_with_dustcap": 500,
+    "vacant_without_dustcap": 500
+  },
+  "split_counts": {
+    "train/occupied": 800,
+    "train/vacant_with_dustcap": 400,
+    "train/vacant_without_dustcap": 400,
+    "val/occupied": 200,
+    "val/vacant_with_dustcap": 100,
+    "val/vacant_without_dustcap": 100
+  },
+  "selected_by_policy": {
+    "high_confidence_teacher_folder_agreement": 1500,
+    "lowered_confidence_teacher_folder_agreement": 473,
+    "teacher_pseudo_label_mismatch_fill": 27
+  },
+  "teacher_pseudo_label_mismatch_fill_count": 27
+}

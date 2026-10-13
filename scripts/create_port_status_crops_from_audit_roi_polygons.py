@@ -46,6 +46,12 @@ def parse_roi_poly(value: str) -> np.ndarray:
     return arr
 
 
+def scale_roi_poly(poly: np.ndarray, factor: float) -> np.ndarray:
+    """Expand/contract a TL,TR,BR,BL ROI polygon around its centroid."""
+    center = poly.astype(np.float32).mean(axis=0, keepdims=True)
+    return (center + (poly.astype(np.float32) - center) * float(factor)).astype(np.float32)
+
+
 def rotated_roi_crop(img_bgr: np.ndarray, poly: np.ndarray, border_value=(0, 0, 0)) -> np.ndarray:
     """Perspective-warp polygon points ordered TL, TR, BR, BL into a rectangle."""
     width = int(round(max(np.linalg.norm(poly[1] - poly[0]), np.linalg.norm(poly[2] - poly[3]))))
@@ -62,15 +68,41 @@ def rotated_roi_crop(img_bgr: np.ndarray, poly: np.ndarray, border_value=(0, 0, 
     )
 
 
-def axis_aligned_crop(img_bgr: np.ndarray, row: dict[str, str]) -> np.ndarray:
+def axis_aligned_crop(img_bgr: np.ndarray, row: dict[str, str], scale_factor: float = 1.0) -> np.ndarray:
     h, w = img_bgr.shape[:2]
-    xtl = max(0, int(np.floor(float(row["xtl"]))))
-    ytl = max(0, int(np.floor(float(row["ytl"]))))
-    xbr = min(w, int(np.ceil(float(row["xbr"]))))
-    ybr = min(h, int(np.ceil(float(row["ybr"]))))
-    if xbr <= xtl or ybr <= ytl:
+    xtl = float(row["xtl"])
+    ytl = float(row["ytl"])
+    xbr = float(row["xbr"])
+    ybr = float(row["ybr"])
+    if scale_factor != 1.0:
+        cx = (xtl + xbr) / 2.0
+        cy = (ytl + ybr) / 2.0
+        bw = (xbr - xtl) * scale_factor
+        bh = (ybr - ytl) * scale_factor
+        xtl, xbr = cx - bw / 2.0, cx + bw / 2.0
+        ytl, ybr = cy - bh / 2.0, cy + bh / 2.0
+    xtl_i = max(0, int(np.floor(xtl)))
+    ytl_i = max(0, int(np.floor(ytl)))
+    xbr_i = min(w, int(np.ceil(xbr)))
+    ybr_i = min(h, int(np.ceil(ybr)))
+    if xbr_i <= xtl_i or ybr_i <= ytl_i:
         return np.empty((0, 0, 3), dtype=np.uint8)
-    return img_bgr[ytl:ybr, xtl:xbr]
+    return img_bgr[ytl_i:ybr_i, xtl_i:xbr_i]
+
+
+def parse_scale_factors(value: str) -> list[float]:
+    factors = []
+    for item in value.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        factor = float(item)
+        if factor <= 0:
+            raise ValueError(f"Scale factors must be positive, got {factor}")
+        factors.append(factor)
+    if not factors:
+        raise ValueError("At least one scale factor is required")
+    return factors
 
 
 def safe_name(*parts: str) -> str:
@@ -127,6 +159,11 @@ def main() -> None:
     ap.add_argument("--output-dir", required=True, help="Output classification dataset directory")
     ap.add_argument("--crop-mode", choices=["rotated-polygon", "axis-aligned"], default="rotated-polygon")
     ap.add_argument("--image-size", type=int, default=224, help="Resize crop to square size; pass 0 to keep native crop size")
+    ap.add_argument(
+        "--scale-factors",
+        default="1.0",
+        help="Comma-separated ROI scale factors around the target port center, e.g. '0.90,1.10,1.35'",
+    )
     ap.add_argument("--val-fraction", type=float, default=0.20)
     ap.add_argument("--seed", type=int, default=20260705)
     ap.add_argument("--clean", action="store_true", help="Remove output dir before writing")
@@ -140,6 +177,7 @@ def main() -> None:
         raise FileNotFoundError(manifest)
     if not images_dir.exists():
         raise FileNotFoundError(images_dir)
+    scale_factors = parse_scale_factors(args.scale_factors)
     if out_dir.exists() and args.clean:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -174,43 +212,52 @@ def main() -> None:
                     raise IOError(f"Could not read image {image_path}")
                 image_cache[image_name] = img
             img = image_cache[image_name]
-            if args.crop_mode == "rotated-polygon":
-                crop = rotated_roi_crop(img, parse_roi_poly(row["roi_poly_2d"]))
-            else:
-                crop = axis_aligned_crop(img, row)
-            if crop.size == 0:
-                raise ValueError("empty crop")
-            if args.image_size and args.image_size > 0:
-                crop = cv.resize(crop, (args.image_size, args.image_size), interpolation=cv.INTER_AREA)
-            filename = safe_name(Path(image_name).stem, row["port_id"], status) + ".jpg"
-            dst = out_dir / split / status / filename
-            ok = cv.imwrite(str(dst), crop)
-            if not ok:
-                raise IOError(f"cv.imwrite failed: {dst}")
-            out_manifest_rows.append({
-                "crop_path": dst.relative_to(PROJECT_ROOT).as_posix() if dst.is_relative_to(PROJECT_ROOT) else str(dst),
-                "split": split,
-                "class": status,
-                "source_image": image_name,
-                "config": row.get("config", ""),
-                "port_id": row.get("port_id", ""),
-                "column": row.get("column", ""),
-                "splitter": row.get("splitter", ""),
-                "splitter_number": row.get("splitter_number", ""),
-                "splitter_port": row.get("splitter_port", ""),
-                "port_number": row.get("port_number", ""),
-                "relative_port_number": row.get("relative_port_number", ""),
-                "source_manifest": str(manifest),
-                "crop_mode": args.crop_mode,
-                "image_size": str(args.image_size),
-            })
+            base_poly = parse_roi_poly(row["roi_poly_2d"]) if args.crop_mode == "rotated-polygon" else None
+            for scale_factor in scale_factors:
+                if args.crop_mode == "rotated-polygon":
+                    assert base_poly is not None
+                    crop = rotated_roi_crop(img, scale_roi_poly(base_poly, scale_factor))
+                else:
+                    crop = axis_aligned_crop(img, row, scale_factor)
+                if crop.size == 0:
+                    raise ValueError(f"empty crop at scale {scale_factor}")
+                native_h, native_w = crop.shape[:2]
+                if args.image_size and args.image_size > 0:
+                    crop = cv.resize(crop, (args.image_size, args.image_size), interpolation=cv.INTER_AREA)
+                scale_token = f"s{scale_factor:.2f}".replace(".", "p")
+                filename = safe_name(Path(image_name).stem, row["port_id"], scale_token, status) + ".jpg"
+                dst = out_dir / split / status / filename
+                ok = cv.imwrite(str(dst), crop)
+                if not ok:
+                    raise IOError(f"cv.imwrite failed: {dst}")
+                out_manifest_rows.append({
+                    "crop_path": dst.relative_to(PROJECT_ROOT).as_posix() if dst.is_relative_to(PROJECT_ROOT) else str(dst),
+                    "split": split,
+                    "class": status,
+                    "source_image": image_name,
+                    "config": row.get("config", ""),
+                    "port_id": row.get("port_id", ""),
+                    "column": row.get("column", ""),
+                    "splitter": row.get("splitter", ""),
+                    "splitter_number": row.get("splitter_number", ""),
+                    "splitter_port": row.get("splitter_port", ""),
+                    "port_number": row.get("port_number", ""),
+                    "relative_port_number": row.get("relative_port_number", ""),
+                    "source_manifest": str(manifest),
+                    "crop_mode": args.crop_mode,
+                    "crop_scale": f"{scale_factor:.4g}",
+                    "native_crop_width": str(native_w),
+                    "native_crop_height": str(native_h),
+                    "image_size": str(args.image_size),
+                })
         except Exception as exc:
             failures.append({"row": str(i), "image": image_name, "port_id": row.get("port_id", ""), "error": str(exc)})
 
     out_manifest = out_dir / "manifest.csv"
     fieldnames = [
         "crop_path", "split", "class", "source_image", "config", "port_id", "column", "splitter",
-        "splitter_number", "splitter_port", "port_number", "relative_port_number", "source_manifest", "crop_mode", "image_size",
+        "splitter_number", "splitter_port", "port_number", "relative_port_number", "source_manifest", "crop_mode",
+        "crop_scale", "native_crop_width", "native_crop_height", "image_size",
     ]
     with out_manifest.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames)
@@ -219,14 +266,19 @@ def main() -> None:
 
     split_class_counts = Counter((r["split"], r["class"]) for r in out_manifest_rows)
     class_counts = Counter(r["class"] for r in out_manifest_rows)
+    scale_counts = Counter(r["crop_scale"] for r in out_manifest_rows)
+    split_class_scale_counts = Counter((r["split"], r["class"], r["crop_scale"]) for r in out_manifest_rows)
     source_image_counts = Counter(r["source_image"] for r in out_manifest_rows)
-    bad_image_counts = {img: n for img, n in source_image_counts.items() if n != 24}
+    expected_crops_per_image = 24 * len(scale_factors)
+    bad_image_counts = {img: n for img, n in source_image_counts.items() if n != expected_crops_per_image}
     summary = {
         "output_dir": str(out_dir),
         "source_manifest": str(manifest),
         "images_dir": str(images_dir),
         "crop_mode": args.crop_mode,
         "image_size": args.image_size,
+        "scale_factors": scale_factors,
+        "expected_crops_per_source_image": expected_crops_per_image,
         "source_rows": len(rows),
         "valid_rows": len(valid_rows),
         "invalid_status_counts": dict(invalid_status),
@@ -237,19 +289,24 @@ def main() -> None:
         "train_source_images": len(train_images),
         "val_source_images": len(val_images),
         "class_counts": dict(class_counts),
+        "scale_counts": dict(scale_counts),
         "split_class_counts": {f"{split}/{cls}": count for (split, cls), count in sorted(split_class_counts.items())},
-        "source_images_with_not_24_crops": bad_image_counts,
+        "split_class_scale_counts": {f"{split}/{cls}/scale_{scale}": count for (split, cls, scale), count in sorted(split_class_scale_counts.items())},
+        "source_images_with_not_expected_crops": bad_image_counts,
     }
     (out_dir / "dataset_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     (out_dir / "README.md").write_text(
-        "# Dataset 3.1 Port-Status Crop Classification Dataset\n\n"
+        "# Review-First Multi-Scale Port-Status Crop Dataset\n\n"
         f"- Source manifest: `{manifest}`\n"
         f"- Images directory: `{images_dir}`\n"
         f"- Crop mode: `{args.crop_mode}`\n"
+        f"- Crop scale factors: `{scale_factors}`\n"
+        f"- Expected crops per source image: `{expected_crops_per_image}`\n"
         f"- Image size: `{args.image_size}`\n"
         "- Classes: `occupied`, `vacant_with_dustcap`, `vacant_without_dustcap`\n"
-        "- Split policy: source full images are split before crops to avoid train/validation leakage.\n\n"
-        "See `dataset_summary.json` and `manifest.csv` for counts and traceability.\n",
+        "- Split policy: source full images are split before crops to avoid train/validation leakage.\n"
+        "- Training status: review-only dataset; do not train until visual QA is approved.\n\n"
+        "See `dataset_summary.json`, `manifest.csv`, and `contact_sheet.jpg` for counts and traceability.\n",
         encoding="utf-8",
     )
     write_contact_sheet(out_dir, out_dir / "contact_sheet.jpg")

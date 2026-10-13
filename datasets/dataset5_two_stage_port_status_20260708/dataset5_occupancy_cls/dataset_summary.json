@@ -1,0 +1,51 @@
+{
+  "output_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/dataset5_two_stage_port_status_20260708/dataset5_occupancy_cls",
+  "source_manifest": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_CORRECTEDSTATUS_20260705/manifest.csv",
+  "images_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_CORRECTEDSTATUS_20260705/images_cvat",
+  "crop_mode": "rotated-polygon",
+  "image_size": 224,
+  "scale_factors": [
+    1.0,
+    1.15
+  ],
+  "classes": [
+    "occupied",
+    "vacant"
+  ],
+  "source_rows": 4320,
+  "crops_written": 8640,
+  "failures": [],
+  "failure_count": 0,
+  "source_images": 180,
+  "train_source_images": 144,
+  "val_source_images": 36,
+  "class_counts": {
+    "occupied": 2880,
+    "vacant": 5760
+  },
+  "source_status_counts": {
+    "occupied": 2880,
+    "vacant_with_dustcap": 2880,
+    "vacant_without_dustcap": 2880
+  },
+  "scale_counts": {
+    "1": 4320,
+    "1.15": 4320
+  },
+  "split_class_counts": {
+    "train/occupied": 2304,
+    "train/vacant": 4608,
+    "val/occupied": 576,
+    "val/vacant": 1152
+  },
+  "split_class_scale_counts": {
+    "train/occupied/scale_1": 1152,
+    "train/occupied/scale_1.15": 1152,
+    "train/vacant/scale_1": 2304,
+    "train/vacant/scale_1.15": 2304,
+    "val/occupied/scale_1": 288,
+    "val/occupied/scale_1.15": 288,
+    "val/vacant/scale_1": 576,
+    "val/vacant/scale_1.15": 576
+  }
+}

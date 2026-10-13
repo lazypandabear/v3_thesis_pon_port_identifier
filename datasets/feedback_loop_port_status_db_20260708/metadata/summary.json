@@ -1,0 +1,62 @@
+{
+  "dataset_name": "feedback_loop_port_status_db_20260708",
+  "source_dataset": "datasets/port_status_dataset3_3_valV3_20260707",
+  "teacher_model": "runs/classify/nap_port_status_cls_balanced_3000_safe_resume_20260619_142843/weights/best.pt",
+  "confidence_threshold": 0.85,
+  "prediction_imgsz": 192,
+  "source_images_total": 5760,
+  "kept_total": 2477,
+  "rejected_total": 3283,
+  "rejected_by_reason": {
+    "confidence_below_threshold": 1198,
+    "prediction_label_mismatch": 2085
+  },
+  "kept_by_class": {
+    "occupied": 1664,
+    "vacant_with_dustcap": 652,
+    "vacant_without_dustcap": 161
+  },
+  "new_split_counts": {
+    "train/occupied": 1322,
+    "train/vacant_with_dustcap": 519,
+    "train/vacant_without_dustcap": 121,
+    "val/occupied": 342,
+    "val/vacant_with_dustcap": 133,
+    "val/vacant_without_dustcap": 40
+  },
+  "source_ids_total": 240,
+  "source_ids_kept": 240,
+  "source_ids_val": 27,
+  "source_ids_train": 213,
+  "val_source_ids": [
+    "20250921_153600",
+    "20250921_153622",
+    "20250921_153735",
+    "20250921_153738",
+    "20250921_153742",
+    "20250921_153750",
+    "20250921_153754",
+    "20250921_153757",
+    "20250921_153806",
+    "20250921_153809",
+    "20250921_153812",
+    "20250921_153816",
+    "20250921_153819",
+    "20250921_153827",
+    "20250921_153832",
+    "20250921_153838",
+    "20250921_153900",
+    "20250921_153903",
+    "20260706_195006",
+    "20260706_195057",
+    "20260706_195100",
+    "20260706_195121",
+    "20260706_195124",
+    "20260706_195129",
+    "20260706_195216",
+    "20260706_195220",
+    "20260706_195223"
+  ],
+  "leakage_policy": "source_id grouped split; a source_id cannot appear in both train and val",
+  "source_id_rule": "filename before first double underscore, e.g. T01_Lighting01_Angled_Left from T01_Lighting01_Angled_Left__NP1_P1__occupied.jpg"
+}

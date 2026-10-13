@@ -30,7 +30,9 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 # was trained from the older/bad dataset and is intentionally not used by default.
 DEFAULT_POSE_MODEL = r"runs/v3_comparison_20260705_163227/four_point_pose_163227/weights/best.pt"
 DEFAULT_PORT_DETECT_MODEL = r"runs/v3_comparison_20260705_163227/traditional_detection_164916/weights/best.pt"
-DEFAULT_CLS_MODEL = r"runs/classify/runs/classify/nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt"
+# Best current thesis classifier: feedback-loop 1000/500/500 exact 80/20 split,
+# validation top-1 0.9825, best epoch 22, trained 2026-07-08.
+DEFAULT_CLS_MODEL = r"runs/classify/runs/classify/nap_port_status_cls_feedback_loop_1000_500_500_exact80_20_20260708_041730/weights/best.pt"
 POSE_MODEL = os.getenv("NAP_POSE_MODEL", DEFAULT_POSE_MODEL)
 CLS_MODEL = os.getenv("NAP_CLS_MODEL", DEFAULT_CLS_MODEL)
 PORT_DETECT_MODEL = os.getenv("NAP_PORT_DETECT_MODEL", DEFAULT_PORT_DETECT_MODEL)
@@ -63,8 +65,9 @@ def _reject_old_bad_dataset_model(path: str | None, role: str):
 CALIB_PATH = r"calibration/S26ultra20260421_calibration.npz"
 
 # Must expose: CameraIntrinsics, overlay_ports_from_side
-from app.nap_grid_axes import CameraIntrinsics, overlay_ports_from_side, rotated_roi_crop, undistort
+from app.nap_grid_axes import CameraIntrinsics, _port_pixel_size, overlay_ports_from_side, rotated_roi_crop, undistort
 from app.validate_pose_keypoints import geometry_metrics, refine_corners_subpix
+from app.backend_config import apply_geometry_overrides, load_config
 
 # Must match the training class order of your Ultralytics classification model.
 CLASS_NAMES = ["occupied", "vacant_with_dustcap", "vacant_without_dustcap"]
@@ -74,9 +77,19 @@ COLORS = {
     "occupied": (120, 120, 255),               # red-ish
     "vacant_with_dustcap": (255, 160, 200),    # purple-ish
     "vacant_without_dustcap": (220, 220, 220), # gray
+    "needs_human_review": (0, 215, 255),       # amber: ambiguous/low-consistency result
     "port_detected": (120, 210, 120),          # green: detector confirmed a port
     "port_not_detected": (180, 180, 180),      # gray: projected ROI not confirmed
 }
+
+# Confidence-aware decision policy for thesis-safe audit reporting.
+# A port is flagged for human review when the crop evidence is weak or when
+# different context scales disagree.  The underlying model prediction is still
+# preserved in JSON as `raw_status` / `multiscale_status_votes`.
+MIN_FINAL_CONFIDENCE = float(os.getenv("NAP_MIN_FINAL_CONFIDENCE", "0.70"))
+MIN_TOP1_TOP2_MARGIN = float(os.getenv("NAP_MIN_TOP1_TOP2_MARGIN", "0.15"))
+MIN_MULTISCALE_AGREEMENT = float(os.getenv("NAP_MIN_MULTISCALE_AGREEMENT", "0.67"))
+MULTISCALE_ROI_FACTORS = tuple(float(v) for v in os.getenv("NAP_MULTISCALE_ROI_FACTORS", "0.85,1.00,1.25").split(","))
 
 FONT = cv.FONT_HERSHEY_SIMPLEX
 # ----------------------------------------
@@ -182,6 +195,129 @@ def classify_crops_batched(cls_model, crops_bgr):
     return out
 
 
+# =========================
+# Context-aware multi-scale status classification
+# =========================
+def _classification_result_from_probs(probs):
+    """Return label/confidence/margin/top-k probabilities from Ultralytics probs."""
+    cls_id = int(probs.top1)
+    conf = float(probs.top1conf)
+    arr = probs.data.detach().cpu().numpy().astype(float)
+    order = np.argsort(arr)[::-1]
+    top2_conf = float(arr[order[1]]) if len(order) > 1 else 0.0
+    return {
+        "label": CLASS_NAMES[cls_id],
+        "conf": conf,
+        "top1_id": cls_id,
+        "top2_id": int(order[1]) if len(order) > 1 else None,
+        "top2_label": CLASS_NAMES[int(order[1])] if len(order) > 1 else None,
+        "top2_conf": top2_conf,
+        "margin": conf - top2_conf,
+        "probs": {CLASS_NAMES[i]: round(float(arr[i]), 6) for i in range(min(len(arr), len(CLASS_NAMES)))},
+    }
+
+
+def scale_roi_poly(roi_poly_2d, factor: float):
+    """Expand/contract a TL,TR,BR,BL ROI polygon around its centroid."""
+    if roi_poly_2d is None:
+        return None
+    pts = np.asarray(roi_poly_2d, dtype=np.float32).reshape(4, 2)
+    center = pts.mean(axis=0, keepdims=True)
+    scaled = center + (pts - center) * float(factor)
+    return scaled.astype(np.float32)
+
+
+def make_multiscale_port_crops(img_bgr, roi_poly_2d, bbox_2d, factors=MULTISCALE_ROI_FACTORS):
+    """Generate tight/normal/wide crops for one projected port ROI."""
+    crops = []
+    for factor in factors:
+        scaled_poly = scale_roi_poly(roi_poly_2d, factor) if roi_poly_2d is not None else None
+        crop = _safe_rotated_or_bbox_crop(img_bgr, scaled_poly, bbox_2d)
+        if crop.size != 0 and crop.shape[0] >= 5 and crop.shape[1] >= 5:
+            crops.append({"scale": round(float(factor), 3), "crop": crop})
+    return crops
+
+
+def classify_ports_multiscale_batched(cls_model, per_port_crops):
+    """Classify multiple context scales per port, then apply review rules.
+
+    Decision logic:
+    - classify all tight/normal/wide crops in one model call;
+    - use confidence-weighted voting across scales;
+    - preserve raw votes and probability details;
+    - flag `needs_human_review` when confidence is low, top1/top2 margin is
+      small, scale predictions disagree, or no valid crop exists.
+    """
+    flat_crops = []
+    flat_map = []
+    for port_idx, crop_items in enumerate(per_port_crops):
+        for scale_idx, item in enumerate(crop_items):
+            flat_map.append((port_idx, scale_idx))
+            flat_crops.append(item["crop"])
+
+    port_votes = [[] for _ in per_port_crops]
+    if flat_crops:
+        results = cls_model.predict(flat_crops, imgsz=224, verbose=False)
+        for (port_idx, scale_idx), r in zip(flat_map, results):
+            detail = _classification_result_from_probs(r.probs)
+            detail["scale"] = per_port_crops[port_idx][scale_idx]["scale"]
+            port_votes[port_idx].append(detail)
+
+    decisions = []
+    for votes in port_votes:
+        if not votes:
+            decisions.append({
+                "status": "needs_human_review",
+                "raw_status": "no_crop",
+                "conf": 0.0,
+                "review_required": True,
+                "review_reasons": ["no_valid_crop"],
+                "top1_top2_margin": 0.0,
+                "multiscale_agreement": 0.0,
+                "multiscale_status_votes": [],
+            })
+            continue
+
+        score_by_label = {name: 0.0 for name in CLASS_NAMES}
+        count_by_label = {name: 0 for name in CLASS_NAMES}
+        for vote in votes:
+            score_by_label[vote["label"]] += vote["conf"]
+            count_by_label[vote["label"]] += 1
+        raw_status = max(score_by_label, key=lambda label: score_by_label[label])
+        best_votes = [v for v in votes if v["label"] == raw_status]
+        final_conf = float(np.mean([v["conf"] for v in best_votes])) if best_votes else 0.0
+        min_margin = float(min(v["margin"] for v in best_votes)) if best_votes else 0.0
+        agreement = float(count_by_label[raw_status] / len(votes))
+
+        review_reasons = []
+        if final_conf < MIN_FINAL_CONFIDENCE:
+            review_reasons.append("low_confidence")
+        if min_margin < MIN_TOP1_TOP2_MARGIN:
+            review_reasons.append("small_top1_top2_margin")
+        if agreement < MIN_MULTISCALE_AGREEMENT:
+            review_reasons.append("multiscale_disagreement")
+
+        review_required = bool(review_reasons)
+        decisions.append({
+            "status": "needs_human_review" if review_required else raw_status,
+            "raw_status": raw_status,
+            "conf": final_conf,
+            "review_required": review_required,
+            "review_reasons": review_reasons,
+            "top1_top2_margin": min_margin,
+            "multiscale_agreement": agreement,
+            "multiscale_status_votes": votes,
+            "multiscale_vote_counts": count_by_label,
+            "decision_policy": {
+                "min_final_confidence": MIN_FINAL_CONFIDENCE,
+                "min_top1_top2_margin": MIN_TOP1_TOP2_MARGIN,
+                "min_multiscale_agreement": MIN_MULTISCALE_AGREEMENT,
+                "roi_scale_factors": list(MULTISCALE_ROI_FACTORS),
+            },
+        })
+    return decisions
+
+
 def _xywh_to_xyxy(bbox_2d):
     x, y, w, h = [float(v) for v in bbox_2d]
     return [x, y, x + w, y + h]
@@ -254,6 +390,130 @@ def detect_ports(port_detector_model, img_bgr):
             }
         )
     return detections
+
+
+def refine_ports_with_detections(port_data_list, detections):
+    """Snap the projected port grid vertically onto the detector's port boxes.
+
+    The 4-point quad (hand-labeled or pose-predicted) carries a few millimeters
+    of noise at its bottom corners, which the PnP solve turns into a vertical
+    pitch error that accumulates toward the bottom rows — the "guidance arrow
+    one port low/high on bottom ports" field symptom. The direct port detector
+    sees the real ports, so when enough confident detections match the
+    projected grid, fit y_det ~= a*y_proj + b and apply that correction to all
+    projected geometry (centers, face polys, ROI polys, bboxes).
+
+    Conservative by design: requires >=12 one-to-one matches and a near-unity
+    scale, otherwise leaves the geometry untouched.
+    """
+    stats = {"applied": False, "matches": 0, "scale_a": None, "offset_b_px": None}
+    if len(port_data_list) < 24:
+        return stats
+    strong = [d for d in detections or [] if d.get("conf", 0.0) >= 0.5]
+    if len(strong) < 16:
+        return stats
+    det_cx = np.array([(d["bbox_xyxy"][0] + d["bbox_xyxy"][2]) / 2.0 for d in strong])
+    det_cy = np.array([(d["bbox_xyxy"][1] + d["bbox_xyxy"][3]) / 2.0 for d in strong])
+    det_w = np.array([d["bbox_xyxy"][2] - d["bbox_xyxy"][0] for d in strong])
+    det_h = np.array([d["bbox_xyxy"][3] - d["bbox_xyxy"][1] for d in strong])
+    median_h = float(np.median(det_h))
+    median_w = float(np.median(det_w))
+
+    # port_data_list ordering from overlay_ports_from_side: indices 0-11 are the
+    # visually-RIGHT column top->bottom, 12-23 the visually-LEFT column. The
+    # detector boxes are wide (port + FIC extension), so the two columns
+    # overlap in x; assign each detection to the nearest projected column
+    # center (using the projected ROI bbox centers, which include the same
+    # sideways extension the detector was trained on).
+    proj_right = port_data_list[:12]
+    proj_left = port_data_list[12:24]
+
+    # The boxes overlap heavily in x (each extends sideways over the FIC), so
+    # neither a fixed x-gap nor nearest-projected-center assignment is
+    # reliable on its own. 1-D 2-means on the detection x-centers, seeded from
+    # the projected columns' bbox centers, converges to the true column split
+    # for both tilted and near-frontal views.
+    def proj_bbox_cx(ports):
+        vals = [p["bbox_2d"][0] + p["bbox_2d"][2] / 2.0 for p in ports if p.get("bbox_2d")]
+        return float(np.mean(vals)) if vals else None
+
+    m_right = proj_bbox_cx(proj_right)
+    m_left = proj_bbox_cx(proj_left)
+    if m_right is None or m_left is None or abs(m_right - m_left) < 4:
+        return stats
+    for _ in range(10):
+        assign_right = np.abs(det_cx - m_right) <= np.abs(det_cx - m_left)
+        if assign_right.all() or (~assign_right).all():
+            return stats
+        new_right = float(det_cx[assign_right].mean())
+        new_left = float(det_cx[~assign_right].mean())
+        if abs(new_right - m_right) < 0.5 and abs(new_left - m_left) < 0.5:
+            m_right, m_left = new_right, new_left
+            break
+        m_right, m_left = new_right, new_left
+    if m_right < m_left:
+        assign_right = ~assign_right
+    col_right = [int(j) for j in np.where(assign_right)[0]]
+    col_left = [int(j) for j in np.where(~assign_right)[0]]
+    if not (10 <= len(col_right) <= 14 and 10 <= len(col_left) <= 14):
+        return stats
+
+    def rank_pairs(det_idx, proj_ports):
+        if len(det_idx) > 12:
+            # false positives: keep the 12 most confident boxes in this column
+            det_idx = sorted(det_idx, key=lambda j: -strong[j]["conf"])[:12]
+        if len(det_idx) < 10:
+            return []
+        det_ys = np.sort(det_cy[det_idx])
+        # Anchor on the projected ROI's axis-aligned bbox center — the same
+        # geometric object the detector boxes, unlike the port-face center
+        # which is offset from the wrapper center under tilt.
+        proj_ys = np.array([p["bbox_2d"][1] + p["bbox_2d"][3] / 2.0 for p in proj_ports])
+        n_det, n_proj = len(det_ys), len(proj_ys)
+        # Detections may miss rows; find the contiguous row alignment with the
+        # lowest residual spread (robust to up to 2 missing detections).
+        best = None
+        for start in range(0, n_proj - n_det + 1):
+            resid = det_ys - proj_ys[start:start + n_det]
+            spread = float(np.percentile(resid, 90) - np.percentile(resid, 10))
+            if best is None or spread < best[0]:
+                best = (spread, start, resid)
+        if best is None or best[0] > 0.8 * median_h:
+            return []
+        start = best[1]
+        return list(zip(proj_ys[start:start + n_det].tolist(), det_ys.tolist()))
+
+    pairs = rank_pairs(col_right, proj_right) + rank_pairs(col_left, proj_left)
+    stats["matches"] = len(pairs)
+    if len(pairs) < 16:
+        return stats
+
+    arr = np.asarray(pairs, dtype=np.float64)
+    A = np.vstack([arr[:, 0], np.ones(len(arr))]).T
+    (a, b), *_ = np.linalg.lstsq(A, arr[:, 1], rcond=None)
+    if not (0.8 <= a <= 1.2) or abs(a * arr[:, 0].mean() + b - arr[:, 0].mean()) > 2.5 * median_h:
+        return stats
+
+    def fix_y(y):
+        return a * float(y) + b
+
+    for p in port_data_list:
+        if p.get("port_center_2d"):
+            cx, cy = p["port_center_2d"]
+            p["port_center_2d"] = [cx, round(fix_y(cy))]
+        for key in ("port_face_pts_2d", "roi_poly_2d"):
+            poly = p.get(key)
+            if poly:
+                p[key] = [[pt[0], round(fix_y(pt[1]), 2)] for pt in poly]
+        bbox = p.get("bbox_2d")
+        if bbox and len(bbox) == 4:
+            x, y, bw, bh = bbox
+            y2 = fix_y(y + bh)
+            y1 = fix_y(y)
+            p["bbox_2d"] = [int(x), int(round(y1)), int(bw), int(round(max(1.0, y2 - y1)))]
+
+    stats.update({"applied": True, "scale_a": round(float(a), 5), "offset_b_px": round(float(b), 2)})
+    return stats
 
 
 def match_projected_ports_to_detections(prepared_ports, detections, min_iou=0.05):
@@ -398,11 +658,12 @@ def build_side_panel(ports, panel_w=460, pad=20):
 
     # Legend entries
     statuses_present = {p.get("status") for p in ports}
-    if statuses_present & {"occupied", "vacant_with_dustcap", "vacant_without_dustcap"}:
+    if statuses_present & {"occupied", "vacant_with_dustcap", "vacant_without_dustcap", "needs_human_review"}:
         legend_items = [
             ("occupied", "NAP PORT OCCUPIED"),
             ("vacant_with_dustcap", "NAP PORT VACANT WITH DUST CAP"),
             ("vacant_without_dustcap", "NAP PORT VACANT WITHOUT DUST CAP"),
+            ("needs_human_review", "NEEDS HUMAN REVIEW / AMBIGUOUS"),
         ]
     else:
         legend_items = [
@@ -563,6 +824,15 @@ def main(
     pose_model_path=None,
     port_detector_model_path=None,
 ):
+    # Hot-reload runtime config (config.yaml): guidance-arrow offsets and
+    # geometry/ROI overrides tuned in the live settings page or the manual
+    # calibrator webapp. Loaded per call, so edits apply to the very next
+    # request without restarting the mobile API.
+    runtime_config = load_config()
+    applied_geometry_overrides = apply_geometry_overrides(runtime_config)
+    guide_offset_x_ports = float(runtime_config["guidance"]["offset_x_ports"])
+    guide_offset_y_ports = float(runtime_config["guidance"]["offset_y_ports"])
+
     # Load models. Relative paths are resolved from the project root so the same
     # code works whether called by CLI, uvicorn/mobile API, or tests from another cwd.
     selected_pose_model = _resolve_project_path(pose_model_path or POSE_MODEL)
@@ -634,39 +904,76 @@ def main(
     # Clean undistorted frame (no port overlays) — stored by overlay_ports_from_side
     clean_und = pose_data.pop("_clean_und", None)
 
+    # 2b) Detect ports on the clean frame, then snap the projected grid's
+    # vertical placement onto the detections. This corrects the per-image
+    # quad-noise-induced pitch error BEFORE any cropping/classification, so
+    # the classifier crops, overlays, and guidance arrow all use the refined
+    # geometry.
+    port_detections = detect_ports(port_detector, clean_und if clean_und is not None else und)
+    geometry_refinement = refine_ports_with_detections(port_data_list, port_detections)
+    print(
+        "[INFO] Detector-anchored grid refinement:",
+        f"applied={geometry_refinement['applied']}",
+        f"matches={geometry_refinement['matches']}",
+        f"scale_a={geometry_refinement['scale_a']}",
+        f"offset_b_px={geometry_refinement['offset_b_px']}",
+    )
+
     # 3) DB connect
     con = nims_connect(db_path)
 
-    # 4) Crop all ROIs first, classify valid crops in one batch, then compare vs NIMS.
-    #    This preserves the original per-port order while avoiding 24 separate
-    #    classifier model calls per NAP image.
+    # 4) Generate multi-scale ROI crops, classify them in one batch, then apply
+    #    confidence/consistency rules before comparing vs NIMS.  Each port keeps
+    #    the raw weighted-vote status plus a thesis-safe final status.  Ambiguous
+    #    ports become `needs_human_review` instead of being overclaimed.
     h, w = und.shape[:2]
     prepared_ports = []
-    valid_crops = []
-    valid_indices = []
+    per_port_crops = []
     for p in port_data_list:
         x, y, bw, bh = clamp_bbox(p["bbox_2d"], w, h)
-        crop = _safe_rotated_or_bbox_crop(und, p.get("roi_poly_2d"), [x, y, bw, bh])
+        bbox_2d = [x, y, bw, bh]
+        crop_items = make_multiscale_port_crops(und, p.get("roi_poly_2d"), bbox_2d)
 
-        prepared = {
+        prepared_ports.append({
             "source": p,
-            "bbox_2d": [x, y, bw, bh],
-            "status": "vacant_without_dustcap",
+            "bbox_2d": bbox_2d,
+            "status": "needs_human_review",
+            "raw_status": "unclassified",
             "conf": 0.0,
-        }
-        if crop.size != 0 and crop.shape[0] >= 5 and crop.shape[1] >= 5:
-            valid_indices.append(len(prepared_ports))
-            valid_crops.append(crop)
-        prepared_ports.append(prepared)
+            "review_required": True,
+            "review_reasons": ["not_classified"],
+            "top1_top2_margin": 0.0,
+            "multiscale_agreement": 0.0,
+            "multiscale_status_votes": [],
+            "multiscale_crop_scales": [item["scale"] for item in crop_items],
+        })
+        per_port_crops.append(crop_items)
 
-    port_detections = detect_ports(port_detector, und)
     if cls is not None:
-        for prepared_idx, (status, conf) in zip(valid_indices, classify_crops_batched(cls, valid_crops)):
-            prepared_ports[prepared_idx]["status"] = status
-            prepared_ports[prepared_idx]["conf"] = conf
-            prepared_ports[prepared_idx]["detector_match"] = {"matched": None, "note": "status_classifier_used"}
+        decisions = classify_ports_multiscale_batched(cls, per_port_crops)
+        for prepared, decision in zip(prepared_ports, decisions):
+            prepared.update(decision)
+            prepared["conf"] = round(float(prepared.get("conf", 0.0)), 4)
+            prepared["top1_top2_margin"] = round(float(prepared.get("top1_top2_margin", 0.0)), 4)
+            prepared["multiscale_agreement"] = round(float(prepared.get("multiscale_agreement", 0.0)), 4)
+            prepared["detector_match"] = {"matched": None, "note": "status_classifier_used_with_multiscale_review_rules"}
     else:
         match_projected_ports_to_detections(prepared_ports, port_detections)
+
+    # Average projected port-face size drives the guidance-arrow start offset
+    # (same convention as draw_guidance_arrow and the calibrator webapp). The
+    # backend precomputes each port's arrow start so the mobile app needs no
+    # unit conversion of its own.
+    _face_sizes = [_port_pixel_size(pp) for pp in port_data_list]
+    avg_port_width_px = float(np.mean([s[0] for s in _face_sizes])) if _face_sizes else 40.0
+    avg_port_height_px = float(np.mean([s[1] for s in _face_sizes])) if _face_sizes else 30.0
+
+    def _guide_arrow_start_2d(center_2d):
+        if not center_2d or len(center_2d) < 2:
+            return None
+        sx = float(center_2d[0]) + guide_offset_x_ports * avg_port_width_px
+        sy = float(center_2d[1]) + guide_offset_y_ports * avg_port_height_px
+        return [round(float(np.clip(sx, 12, w - 12)), 1), round(float(np.clip(sy, 12, h - 12)), 1)]
 
     ports = []
     for prepared in prepared_ports:
@@ -697,8 +1004,19 @@ def main(
             "label": p["label"],
             "bbox_2d": prepared["bbox_2d"],
             "roi_poly_2d": p.get("roi_poly_2d"),
+            "port_center_2d": p.get("port_center_2d"),
+            "port_face_pts_2d": p.get("port_face_pts_2d"),
+            "guide_arrow_start_2d": _guide_arrow_start_2d(p.get("port_center_2d")),
             "status": status,
+            "raw_status": prepared.get("raw_status", status),
             "conf": conf,
+            "review_required": prepared.get("review_required", False),
+            "review_reasons": prepared.get("review_reasons", []),
+            "top1_top2_margin": prepared.get("top1_top2_margin"),
+            "multiscale_agreement": prepared.get("multiscale_agreement"),
+            "multiscale_crop_scales": prepared.get("multiscale_crop_scales", []),
+            "multiscale_status_votes": prepared.get("multiscale_status_votes", []),
+            "multiscale_vote_counts": prepared.get("multiscale_vote_counts"),
             "detector_match": prepared.get("detector_match"),
             "nims": nims_row,
             "compare": compare
@@ -707,7 +1025,10 @@ def main(
     con.close()
 
     # 5) Draw overlay image (left)
-    overlay_img = draw_port_overlay(und, ports)
+    # Draw on the clean frame: `und` still carries the pre-refinement green
+    # grid baked in by overlay_ports_from_side, which would visually disagree
+    # with the refined polygons drawn here.
+    overlay_img = draw_port_overlay(clean_und if clean_und is not None else und, ports)
 
     # 6) Build side panel (right)
     ports_sorted = sorted(ports, key=lambda it: parse_np(it["label"]))
@@ -740,9 +1061,22 @@ def main(
             recommended_label = p["label"]
             break
     if recommended_label:
-        guidance_img = draw_guidance_arrow(clean_und, port_data_list, recommended_label)
+        guidance_img = draw_guidance_arrow(
+            clean_und,
+            port_data_list,
+            recommended_label,
+            offset_x_ports=guide_offset_x_ports,
+            offset_y_ports=guide_offset_y_ports,
+        )
         guidance_out_path = f"{base}_guidance{ext}"
         cv.imwrite(guidance_out_path, guidance_img)
+
+    review_required_count = sum(1 for p in ports if p.get("review_required"))
+    status_counts = {}
+    raw_status_counts = {}
+    for p in ports:
+        status_counts[p.get("status", "unknown")] = status_counts.get(p.get("status", "unknown"), 0) + 1
+        raw_status_counts[p.get("raw_status", p.get("status", "unknown"))] = raw_status_counts.get(p.get("raw_status", p.get("status", "unknown")), 0) + 1
 
     # 8) Export JSON
     data = {
@@ -759,11 +1093,32 @@ def main(
             "pose_model": selected_pose_model,
             "port_detector_model": selected_port_detector_model,
             "port_status_classifier_model": selected_cls_model,
-            "status_mode": "status_classifier" if selected_cls_model else "v3_detector_only_no_status_classifier",
+            "status_mode": "status_classifier_multiscale_with_review_flags" if selected_cls_model else "v3_detector_only_no_status_classifier",
             "class_names": CLASS_NAMES if selected_cls_model else ["port_detected", "port_not_detected"],
             "port_detector_class_names": getattr(port_detector, "names", {}),
         },
+        "guidance_config": {
+            "offset_x_ports": guide_offset_x_ports,
+            "offset_y_ports": guide_offset_y_ports,
+            "avg_port_width_px": round(avg_port_width_px, 3),
+            "avg_port_height_px": round(avg_port_height_px, 3),
+            "avg_port_size_source": "projected_port_faces_mean",
+            "config_path": "config.yaml",
+            "applied_geometry_overrides": applied_geometry_overrides,
+        },
+        "status_summary": {
+            "status_counts": status_counts,
+            "raw_status_counts": raw_status_counts,
+            "review_required_count": review_required_count,
+            "decision_policy": {
+                "min_final_confidence": MIN_FINAL_CONFIDENCE,
+                "min_top1_top2_margin": MIN_TOP1_TOP2_MARGIN,
+                "min_multiscale_agreement": MIN_MULTISCALE_AGREEMENT,
+                "roi_scale_factors": list(MULTISCALE_ROI_FACTORS),
+            } if selected_cls_model else None,
+        },
         "pose": pose_data,
+        "geometry_refinement": geometry_refinement,
         "pose_quality": {
             "keypoint_order": ["TR", "BR", "BL", "TL"],
             "detection_confidence": pose_detection_confidence,

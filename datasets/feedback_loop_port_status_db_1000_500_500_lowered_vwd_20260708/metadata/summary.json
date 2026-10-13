@@ -1,0 +1,76 @@
+{
+  "dataset_name": "feedback_loop_port_status_db_1000_500_500_lowered_vwd_20260708",
+  "source_manifest": "datasets/feedback_loop_port_status_db_20260708/metadata/inference_manifest_all.csv",
+  "source_images_total_in_manifest": 5760,
+  "target_counts": {
+    "occupied": 1000,
+    "vacant_with_dustcap": 500,
+    "vacant_without_dustcap": 500
+  },
+  "selected_total": 2000,
+  "selected_by_class": {
+    "occupied": 1000,
+    "vacant_with_dustcap": 500,
+    "vacant_without_dustcap": 500
+  },
+  "selected_by_policy": {
+    "high_confidence_teacher_folder_agreement": 1500,
+    "lowered_confidence_teacher_folder_agreement": 473,
+    "teacher_pseudo_label_mismatch_fill": 27
+  },
+  "split_counts": {
+    "train/occupied": 788,
+    "train/vacant_with_dustcap": 399,
+    "train/vacant_without_dustcap": 398,
+    "val/occupied": 212,
+    "val/vacant_with_dustcap": 101,
+    "val/vacant_without_dustcap": 102
+  },
+  "source_ids_total_selected": 235,
+  "source_ids_val": 22,
+  "source_ids_train": 213,
+  "val_source_ids": [
+    "20250921_153545",
+    "20250921_153622",
+    "20250921_153735",
+    "20250921_153742",
+    "20250921_153754",
+    "20250921_153806",
+    "20250921_153809",
+    "20250921_153816",
+    "20250921_153827",
+    "20250921_153832",
+    "20250921_153838",
+    "20250921_153900",
+    "20250921_154108",
+    "20260706_194958",
+    "20260706_195006",
+    "20260706_195024",
+    "20260706_195037",
+    "20260706_195048",
+    "20260706_195057",
+    "20260706_195110",
+    "20260706_195216",
+    "T07_Lighting02_Angled_Bottom"
+  ],
+  "leakage_policy": "source_id grouped split; a source_id cannot appear in both train and val",
+  "notes": {
+    "selection_policy": {
+      "occupied": "top target count from pred==folder and confidence>=0.85",
+      "vacant_with_dustcap": "top target count from pred==folder and confidence>=0.85",
+      "vacant_without_dustcap": "all pred==folder agreements sorted by confidence; because only 473 exist at any confidence, added the top 27 teacher-predicted vacant_without_dustcap mismatches as tagged pseudo-labels"
+    },
+    "selection_counts": {
+      "occupied": 1000,
+      "vacant_with_dustcap": 500,
+      "vacant_without_dustcap": {
+        "agreement_rows": 473,
+        "teacher_pseudo_label_mismatch_rows": 27,
+        "total": 500,
+        "agreement_min_confidence": 0.37054455280303955,
+        "mismatch_fill_min_confidence": 0.9492602348327637
+      }
+    }
+  },
+  "warning": "Exact 500 vacant_without_dustcap could not be reached from teacher/folder agreement rows alone; 27 teacher-predicted mismatch rows were added and tagged for manual audit."
+}

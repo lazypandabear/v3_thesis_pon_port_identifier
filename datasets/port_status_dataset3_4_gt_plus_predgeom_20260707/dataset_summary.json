@@ -1,0 +1,1120 @@
+{
+  "output_dir": "datasets/port_status_dataset3_4_gt_plus_predgeom_20260707",
+  "gt_dataset_source": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/port_status_dataset3_3_valV3_20260707",
+  "train_manifest": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/_extracted_train_corrected_status/manifest.csv",
+  "train_images_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/_extracted_train_corrected_status/images_cvat",
+  "pose_model": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/runs/v3_comparison_20260705_163227/four_point_pose_163227/weights/best.pt",
+  "port_detector_model": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/runs/v3_comparison_20260705_163227/traditional_detection_164916/weights/best.pt",
+  "image_size": 224,
+  "gt_train_counts": {
+    "occupied": 1440,
+    "vacant_with_dustcap": 1440,
+    "vacant_without_dustcap": 1440
+  },
+  "predicted_geometry_train_counts": {
+    "occupied": 1432,
+    "vacant_with_dustcap": 1432,
+    "vacant_without_dustcap": 1432
+  },
+  "train_class_counts": {
+    "occupied": 2872,
+    "vacant_with_dustcap": 2872,
+    "vacant_without_dustcap": 2872
+  },
+  "val_class_counts": {
+    "occupied": 663,
+    "vacant_with_dustcap": 490,
+    "vacant_without_dustcap": 287
+  },
+  "train_crops": 8616,
+  "val_crops": 1440,
+  "source_images": 180,
+  "pose_needs_review_images": 98,
+  "grid_refinement_applied_images": 90,
+  "failures": [
+    {
+      "image": "T10_Sunlight_Angled_Left.jpg",
+      "error": "no_keypoints"
+    }
+  ],
+  "per_image_stats": {
+    "T01_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9086,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T01_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8708,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T01_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.894,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T01_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8889,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T01_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8191,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T01_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8338,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T01_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9174,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T01_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8417,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T01_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8681,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T01_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8617,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T01_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9025,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T01_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8915,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T01_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8133,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T01_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8836,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T01_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8455,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8911,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T02_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8577,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8403,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T02_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8981,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8787,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8956,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T02_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8935,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8028,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8634,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T02_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8198,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8895,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T02_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8926,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T02_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8748,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9201,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T02_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8996,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T03_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8576,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.5824,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T03_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9137,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8398,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8316,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8645,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T03_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8995,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8753,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8212,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8789,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T03_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9107,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T03_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8821,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T03_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8174,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T03_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9062,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T03_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8761,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8919,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8928,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8639,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.896,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8857,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9002,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8825,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8541,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T04_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.675,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8664,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8979,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8783,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T04_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8636,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T04_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9147,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T04_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8604,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.6536,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8662,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T05_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9067,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9004,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8835,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T05_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8941,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T05_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.659,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T05_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.7883,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8765,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T05_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8945,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T05_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.902,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T05_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9023,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T05_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8875,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T05_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9008,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T05_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8926,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T06_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.917,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.879,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9027,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8929,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.9183,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T06_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9043,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T06_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8958,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T06_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8975,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9106,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T06_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.9225,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T06_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9081,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T06_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.909,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T06_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8817,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T06_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9025,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T06_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8673,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T07_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.898,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8706,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9051,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T07_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9109,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.9208,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8951,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8817,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T07_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9297,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T07_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9045,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T07_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.9091,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T07_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8739,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T07_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9058,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T07_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8726,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T07_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9221,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T07_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.9141,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T08_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9028,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T08_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8465,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T08_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8812,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T08_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9287,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T08_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.9202,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T08_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9074,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T08_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.839,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T08_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8463,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T08_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9021,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T08_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.9002,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T08_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8188,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T08_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8888,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T08_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T08_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9115,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T08_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8928,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T09_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8802,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9096,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T09_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8505,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8791,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8985,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9098,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T09_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8588,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T09_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8802,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9195,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.922,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T09_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9123,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T09_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8935,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T09_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.5262,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9094,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T09_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8673,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T10_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8496,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T10_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9011,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8445,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T10_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.918,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.9184,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8973,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9151,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8636,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T10_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9225,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.9065,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8953,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T10_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": null,
+      "error": "no_keypoints"
+    },
+    "T10_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.7028,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T10_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9213,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T10_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.9245,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8932,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.852,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9155,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9046,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.9036,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8987,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9358,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.6834,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T11_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8878,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.9207,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9022,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T11_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.9009,
+      "points_source": "refined",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T11_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.7847,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T11_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8875,
+      "points_source": "refined",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T11_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8412,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T12_Lighting01_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9044,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting01_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8581,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T12_Lighting01_Angled_Right.jpg": {
+      "pose_object_confidence": 0.7877,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T12_Lighting01_Angled_Top.jpg": {
+      "pose_object_confidence": 0.5821,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting01_Straight.jpg": {
+      "pose_object_confidence": 0.8407,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T12_Lighting02_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.8966,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting02_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8681,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting02_Angled_Right.jpg": {
+      "pose_object_confidence": 0.8829,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting02_Angled_Top.jpg": {
+      "pose_object_confidence": 0.8115,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T12_Lighting02_Straight.jpg": {
+      "pose_object_confidence": 0.8835,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T12_Sunlight_Angled_Bottom.jpg": {
+      "pose_object_confidence": 0.9159,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": false
+    },
+    "T12_Sunlight_Angled_Left.jpg": {
+      "pose_object_confidence": 0.8854,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": false
+    },
+    "T12_Sunlight_Angled_Right.jpg": {
+      "pose_object_confidence": 0.9092,
+      "points_source": "predicted",
+      "needs_review": false,
+      "grid_refinement_applied": true
+    },
+    "T12_Sunlight_Angled_Top.jpg": {
+      "pose_object_confidence": 0.9347,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    },
+    "T12_Sunlight_Straight.jpg": {
+      "pose_object_confidence": 0.8767,
+      "points_source": "predicted",
+      "needs_review": true,
+      "grid_refinement_applied": true
+    }
+  }
+}

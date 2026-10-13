@@ -75,7 +75,7 @@ for marker in "${OLD_MODEL_MARKERS[@]}"; do
 done
 export NAP_POSE_MODEL="${NAP_POSE_MODEL:-$PROJECT_DIR/runs/v3_comparison_20260705_163227/four_point_pose_163227/weights/best.pt}"
 export NAP_PORT_DETECT_MODEL="${NAP_PORT_DETECT_MODEL:-$PROJECT_DIR/runs/v3_comparison_20260705_163227/traditional_detection_164916/weights/best.pt}"
-export NAP_CLS_MODEL="${NAP_CLS_MODEL:-$PROJECT_DIR/runs/classify/runs/classify/nap_port_status_cls_dataset3_2_s26calib_20260706_014101/weights/best.pt}"
+export NAP_CLS_MODEL="${NAP_CLS_MODEL:-$PROJECT_DIR/runs/classify/runs/classify/nap_port_status_cls_feedback_loop_1000_500_500_exact80_20_20260708_041730/weights/best.pt}"
 
 PIDS=()
 NAMES=()

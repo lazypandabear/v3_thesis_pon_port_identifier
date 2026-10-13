@@ -1,0 +1,59 @@
+{
+  "output_root": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/dataset6_dustcap_focused_highres_20260708",
+  "dustcap_highres": {
+    "output_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/datasets/dataset6_dustcap_focused_highres_20260708/dataset6_vacant_dustcap_highres_cls",
+    "source_manifest": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_CORRECTEDSTATUS_20260705/manifest.csv",
+    "images_dir": "/home/lazypandabear/vscode/v3_thesis_pon_port_identifier/outputs/traditional_detection_train_dataset3_1_180_audit_roi_polygons_CORRECTEDSTATUS_20260705/images_cvat",
+    "crop_mode": "rotated-polygon",
+    "image_size": 448,
+    "scale_factors": [
+      0.5,
+      0.6,
+      0.75
+    ],
+    "classes": [
+      "vacant_with_dustcap",
+      "vacant_without_dustcap"
+    ],
+    "source_rows": 4320,
+    "crops_written": 8640,
+    "failures": [],
+    "failure_count": 0,
+    "source_images": 180,
+    "train_source_images": 144,
+    "val_source_images": 36,
+    "class_counts": {
+      "vacant_with_dustcap": 4320,
+      "vacant_without_dustcap": 4320
+    },
+    "source_status_counts": {
+      "vacant_with_dustcap": 4320,
+      "vacant_without_dustcap": 4320
+    },
+    "scale_counts": {
+      "0.5": 2880,
+      "0.6": 2880,
+      "0.75": 2880
+    },
+    "split_class_counts": {
+      "train/vacant_with_dustcap": 3456,
+      "train/vacant_without_dustcap": 3456,
+      "val/vacant_with_dustcap": 864,
+      "val/vacant_without_dustcap": 864
+    },
+    "split_class_scale_counts": {
+      "train/vacant_with_dustcap/scale_0.5": 1152,
+      "train/vacant_with_dustcap/scale_0.6": 1152,
+      "train/vacant_with_dustcap/scale_0.75": 1152,
+      "train/vacant_without_dustcap/scale_0.5": 1152,
+      "train/vacant_without_dustcap/scale_0.6": 1152,
+      "train/vacant_without_dustcap/scale_0.75": 1152,
+      "val/vacant_with_dustcap/scale_0.5": 288,
+      "val/vacant_with_dustcap/scale_0.6": 288,
+      "val/vacant_with_dustcap/scale_0.75": 288,
+      "val/vacant_without_dustcap/scale_0.5": 288,
+      "val/vacant_without_dustcap/scale_0.6": 288,
+      "val/vacant_without_dustcap/scale_0.75": 288
+    }
+  }
+}
